@@ -58,12 +58,28 @@
       ];
 
       this.player = new FR.Player({ x: 130, y: 520 });
+
+      this.hazards = [
+        new FR.GlassAnodeHazard({
+          x: 640,
+          y: 604,
+          phaseOffset: 0.4,
+        }),
+        new FR.GlassAnodeHazard({
+          x: 1005,
+          y: 460,
+          phaseOffset: 2.8,
+        }),
+      ];
     }
 
     reset() {
       this.rheostat.reset();
       for (const barrier of this.barriers) {
         barrier.reset();
+      }
+      for (const hazard of this.hazards) {
+        hazard.reset();
       }
       this.player.reset();
     }
@@ -79,7 +95,18 @@
       for (const barrier of this.barriers) {
         barrier.update(dt);
       }
+      for (const hazard of this.hazards) {
+        hazard.update(dt);
+      }
       this.player.update(dt, input, this.platforms, audio, this.barriers);
+
+      for (const hazard of this.hazards) {
+        if (hazard.intersectsPlayer(this.player)) {
+          this.player.reset();
+          if (audio) audio.playRelayClick(220);
+          break;
+        }
+      }
     }
 
   getTelemetry() {
@@ -101,6 +128,10 @@
 
     for (const barrier of this.barriers) {
       barrier.render(ctx, glowQuality);
+    }
+
+    for (const hazard of this.hazards) {
+      hazard.render(ctx, glowQuality);
     }
 
     this.rheostat.render(ctx, glowQuality);
