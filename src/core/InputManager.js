@@ -1,7 +1,8 @@
-/**
- * Tracks keyboard state and high-level action bindings for platformer controls.
- */
-export class InputManager {
+(function (FR) {
+  /**
+   * Tracks keyboard state and high-level action bindings for platformer controls.
+   */
+  class InputManager {
   constructor() {
     this._down = new Set();
     this._pressed = new Set();
@@ -51,3 +52,6 @@ export class InputManager {
     this._pressed.clear();
   }
 }
+
+  FR.InputManager = InputManager;
+})(window.FR = window.FR || {});

@@ -1,32 +1,27 @@
-import { SettingsManager } from './SettingsManager.js';
-import { InputManager } from './InputManager.js';
-import { AudioManager } from './AudioManager.js';
-import { AssetLoader } from './AssetLoader.js';
-import { CanvasRenderer } from '../render/CanvasRenderer.js';
-import { LevelManager } from '../levels/LevelManager.js';
+(function (FR) {
+  const GAME_STATE = Object.freeze({
+    LOADING: 'LOADING',
+    MENU: 'MENU',
+    PLAYING: 'PLAYING',
+  });
 
-export const GAME_STATE = Object.freeze({
-  LOADING: 'LOADING',
-  MENU: 'MENU',
-  PLAYING: 'PLAYING',
-});
+  const FIXED_DT = 1 / 60;
 
-const FIXED_DT = 1 / 60;
-
-/**
- * Core game coordinator: manages the fixed-timestep loop, state transitions,
- * audio, input, settings, and 10-chamber architecture.
- */
-export class Game {
-  constructor(canvas) {
-    this.settings = new SettingsManager();
-    this.input = new InputManager();
-    this.audio = new AudioManager(this.settings);
-    this.loader = new AssetLoader();
-    this.levels = new LevelManager();
-    this.renderer = new CanvasRenderer(canvas, this.settings);
+  /**
+   * Core game coordinator: manages the fixed-timestep loop, state transitions,
+   * audio, input, settings, and 10-chamber architecture.
+   */
+  class Game {
+    constructor(canvas) {
+      this.settings = new FR.SettingsManager();
+      this.input = new FR.InputManager();
+      this.audio = new FR.AudioManager(this.settings);
+      this.loader = new FR.AssetLoader();
+      this.levels = new FR.LevelManager();
+      this.renderer = new FR.CanvasRenderer(canvas, this.settings);
 
     this.state = GAME_STATE.LOADING;
+    this.scene = null;
     this._rafId = null;
     this._lastTime = 0;
     this._accumulator = 0;
@@ -36,10 +31,15 @@ export class Game {
     this._fpsTimer = 0;
     this.currentFps = 60;
     this._onFpsUpdate = null;
+    this._onTelemetryUpdate = null;
   }
 
   setFpsListener(callback) {
     this._onFpsUpdate = callback;
+  }
+
+  setTelemetryListener(callback) {
+    this._onTelemetryUpdate = callback;
   }
 
   async boot(onLoadProgress) {
@@ -54,12 +54,14 @@ export class Game {
     const chamber = this.levels.loadChamber(chamberId);
     if (!chamber) return null;
 
+    this.scene = new FR.PrototypeScene();
     this.state = GAME_STATE.PLAYING;
     return chamber;
   }
 
   returnToMenu() {
     this.levels.unloadChamber();
+    this.scene = null;
     this.state = GAME_STATE.MENU;
   }
 
@@ -76,7 +78,15 @@ export class Game {
       }
 
       this._elapsed += frameDelta;
-      this.renderer.render(this._elapsed, this.state, this.levels.getActiveChamber());
+      this.renderer.render(
+        this._elapsed,
+        this.state,
+        this.levels.getActiveChamber(),
+        this.scene
+      );
+      if (this.state === GAME_STATE.PLAYING && this.scene && this._onTelemetryUpdate) {
+        this._onTelemetryUpdate(this.scene.getTelemetry());
+      }
       this._trackFps(frameDelta);
       this.input.endFrame();
 
@@ -88,6 +98,9 @@ export class Game {
 
   _fixedUpdate(dt) {
     this.renderer.update(dt);
+    if (this.state === GAME_STATE.PLAYING && this.scene) {
+      this.scene.update(dt, this.input, this.audio);
+    }
   }
 
   _trackFps(frameDelta) {
@@ -109,3 +122,7 @@ export class Game {
     this.renderer.destroy();
   }
 }
+
+  FR.GAME_STATE = GAME_STATE;
+  FR.Game = Game;
+})(window.FR = window.FR || {});

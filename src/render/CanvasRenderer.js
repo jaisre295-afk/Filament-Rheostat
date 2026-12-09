@@ -1,11 +1,12 @@
-const LOGICAL_WIDTH = 1280;
-const LOGICAL_HEIGHT = 720;
+(function (FR) {
+  const LOGICAL_WIDTH = 1280;
+  const LOGICAL_HEIGHT = 720;
 
-/**
- * Responsive high-DPI 2D Canvas renderer for the vacuum-tube laboratory scene
- * and active chamber stage.
- */
-export class CanvasRenderer {
+  /**
+   * Responsive high-DPI 2D Canvas renderer for the vacuum-tube laboratory scene
+   * and active chamber stage.
+   */
+  class CanvasRenderer {
   constructor(canvas, settingsManager) {
     this._canvas = canvas;
     this._ctx = canvas.getContext('2d');
@@ -69,7 +70,7 @@ export class CanvasRenderer {
     }
   }
 
-  render(timeSeconds, state, activeChamber) {
+  render(timeSeconds, state, activeChamber, scene = null) {
     const ctx = this._ctx;
     const glowQuality = this._settings.get('glowQuality');
 
@@ -95,7 +96,9 @@ export class CanvasRenderer {
       this._drawVacuumTube(ctx, tube, timeSeconds, glowQuality);
     }
 
-    if (state === 'PLAYING' && activeChamber) {
+    if (state === 'PLAYING' && scene) {
+      scene.render(ctx, glowQuality);
+    } else if (state === 'PLAYING' && activeChamber) {
       this._drawChamberStageStub(ctx, timeSeconds, activeChamber, glowQuality);
     }
 
@@ -304,3 +307,6 @@ export class CanvasRenderer {
     ctx.closePath();
   }
 }
+
+  FR.CanvasRenderer = CanvasRenderer;
+})(window.FR = window.FR || {});

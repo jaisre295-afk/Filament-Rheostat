@@ -1,7 +1,8 @@
-/**
- * Runs deterministic warm-up tasks for laboratory shaders, fonts, and chamber manifest.
- */
-export class AssetLoader {
+(function (FR) {
+  /**
+   * Runs deterministic warm-up tasks for laboratory shaders, fonts, and chamber manifest.
+   */
+  class AssetLoader {
   async loadAll(onProgress) {
     const stages = [
       { label: 'CALIBRATING VACUUM PRESSURE...', weight: 0.2 },
@@ -34,3 +35,6 @@ export class AssetLoader {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
+
+  FR.AssetLoader = AssetLoader;
+})(window.FR = window.FR || {});

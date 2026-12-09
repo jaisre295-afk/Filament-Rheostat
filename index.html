@@ -195,8 +195,8 @@
             <div class="controls-legend mono">
               <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>◀</kbd> <kbd>▶</kbd> · Move</div>
               <div><kbd>W</kbd> / <kbd>SPACE</kbd> · Jump</div>
-              <div><kbd>R</kbd> · Reset Chamber</div>
-              <div><kbd>ESC</kbd> · Pause / Menu</div>
+              <div><kbd>Q</kbd> / <kbd>E</kbd> · Rheostat Resistance</div>
+              <div><kbd>R</kbd> · Reset · <kbd>ESC</kbd> · Menu</div>
             </div>
           </div>
         </div>
@@ -212,7 +212,7 @@
       </div>
     </section>
 
-    <!-- Minimal Gameplay Foundation Stub Overlay -->
+    <!-- Live Prototype Telemetry HUD -->
     <section id="chamber-hud" class="overlay overlay--hud" aria-label="Chamber HUD" hidden>
       <div class="hud-top">
         <div class="lab-panel hud-pill">
@@ -220,6 +220,28 @@
           <span id="hud-chamber-code" class="mono">CH-01</span>
           <span class="hud-sep">|</span>
           <span id="hud-chamber-title">COLD CATHODE</span>
+        </div>
+
+        <div class="hud-telemetry">
+          <div class="lab-panel hud-gauge">
+            <div class="hud-gauge__header mono">
+              <span>RESISTANCE</span>
+              <span id="hud-resistance-val" class="accent-amber">50 Ω</span>
+            </div>
+            <div class="hud-gauge__track">
+              <div id="hud-resistance-bar" class="hud-gauge__fill hud-gauge__fill--resistance" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="lab-panel hud-gauge">
+            <div class="hud-gauge__header mono">
+              <span>CONVEYOR SPEED</span>
+              <span id="hud-speed-val" class="accent-amber">130 px/s</span>
+            </div>
+            <div class="hud-gauge__track">
+              <div id="hud-speed-bar" class="hud-gauge__fill hud-gauge__fill--speed" style="width: 50%"></div>
+            </div>
+          </div>
         </div>
 
         <div class="hud-actions">
@@ -230,25 +252,34 @@
         </div>
       </div>
 
-      <div class="hud-center-notice lab-panel">
-        <div class="rivet rivet--tl"></div>
-        <div class="rivet rivet--tr"></div>
-        <div class="rivet rivet--bl"></div>
-        <div class="rivet rivet--br"></div>
-        <div class="mono modal-kicker">CHAMBER ARCHITECTURE INITIALIZED</div>
-        <h2 id="hud-notice-title" class="modal-title">CHAMBER 01 READY</h2>
-        <p id="hud-notice-desc" class="hud-notice-desc">
-          Level manifest, fixed-timestep loop, and responsive canvas stage are active.
-        </p>
-        <div class="hud-notice-meta mono">
-          <span id="hud-target-voltage">TARGET: 6.3V</span>
-          <span>·</span>
-          <span>GAMEPLAY MODULES PENDING</span>
+      <div class="hud-bottom">
+        <div class="lab-panel hud-controls-bar mono">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd> Move</span>
+          <span class="hud-sep">·</span>
+          <span><kbd>W</kbd> / <kbd>SPACE</kbd> Jump</span>
+          <span class="hud-sep">·</span>
+          <span><kbd>Q</kbd> +Ω Slower / <kbd>E</kbd> -Ω Faster</span>
+          <span class="hud-sep">·</span>
+          <span><kbd>R</kbd> Reset</span>
         </div>
       </div>
     </section>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script defer src="./src/core/SettingsManager.js"></script>
+  <script defer src="./src/core/InputManager.js"></script>
+  <script defer src="./src/core/AudioManager.js"></script>
+  <script defer src="./src/core/AssetLoader.js"></script>
+  <script defer src="./src/levels/levelManifest.js"></script>
+  <script defer src="./src/levels/LevelManager.js"></script>
+  <script defer src="./src/render/CanvasRenderer.js"></script>
+  <script defer src="./src/game/Platform.js"></script>
+  <script defer src="./src/game/Rheostat.js"></script>
+  <script defer src="./src/game/ConveyorBelt.js"></script>
+  <script defer src="./src/game/Player.js"></script>
+  <script defer src="./src/game/PrototypeScene.js"></script>
+  <script defer src="./src/core/Game.js"></script>
+  <script defer src="./src/ui/UIManager.js"></script>
+  <script defer src="./src/main.js"></script>
 </body>
 </html>

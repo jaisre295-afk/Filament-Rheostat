@@ -1,18 +1,19 @@
-const STORAGE_KEY = 'filament_rheostat_settings_v1';
+(function (FR) {
+  const STORAGE_KEY = 'filament_rheostat_settings_v1';
 
-export const DEFAULT_SETTINGS = Object.freeze({
-  masterVolume: 80,
-  ambienceVolume: 65,
-  sfxVolume: 85,
-  glowQuality: 'high', // 'high' | 'medium' | 'low'
-  screenShake: true,
-  showFps: false,
-});
+  const DEFAULT_SETTINGS = Object.freeze({
+    masterVolume: 80,
+    ambienceVolume: 65,
+    sfxVolume: 85,
+    glowQuality: 'high', // 'high' | 'medium' | 'low'
+    screenShake: true,
+    showFps: false,
+  });
 
-/**
- * Manages persistent laboratory calibration and user preferences.
- */
-export class SettingsManager {
+  /**
+   * Manages persistent laboratory calibration and user preferences.
+   */
+  class SettingsManager {
   constructor() {
     this._settings = this._load();
     this._listeners = new Set();
@@ -71,3 +72,7 @@ export class SettingsManager {
     }
   }
 }
+
+  FR.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+  FR.SettingsManager = SettingsManager;
+})(window.FR = window.FR || {});

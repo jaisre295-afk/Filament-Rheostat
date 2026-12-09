@@ -1,11 +1,10 @@
-import { LEVEL_MANIFEST } from './levelManifest.js';
+(function (FR) {
+  const PROGRESS_KEY = 'filament_rheostat_progress_v1';
 
-const PROGRESS_KEY = 'filament_rheostat_progress_v1';
-
-/**
- * Manages the 10-chamber roster, unlock/completion persistence, and active chamber loading.
- */
-export class LevelManager {
+  /**
+   * Manages the 10-chamber roster, unlock/completion persistence, and active chamber loading.
+   */
+  class LevelManager {
   constructor() {
     this._progress = this._loadProgress();
     this._activeChamber = null;
@@ -34,7 +33,7 @@ export class LevelManager {
   }
 
   getChambers() {
-    return LEVEL_MANIFEST.map((entry) => ({
+    return FR.LEVEL_MANIFEST.map((entry) => ({
       ...entry,
       unlocked: entry.unlockedByDefault || this._progress.unlockedIds.includes(entry.id),
       completed: this._progress.completedIds.includes(entry.id),
@@ -67,9 +66,12 @@ export class LevelManager {
       this._progress.completedIds.push(id);
     }
     const nextId = id + 1;
-    if (nextId <= LEVEL_MANIFEST.length && !this._progress.unlockedIds.includes(nextId)) {
+    if (nextId <= FR.LEVEL_MANIFEST.length && !this._progress.unlockedIds.includes(nextId)) {
       this._progress.unlockedIds.push(nextId);
     }
     this._saveProgress();
   }
 }
+
+  FR.LevelManager = LevelManager;
+})(window.FR = window.FR || {});

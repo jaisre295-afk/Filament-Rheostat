@@ -1,0 +1,250 @@
+(function (FR) {
+  /**
+   * Futuristic laboratory scientist character with smooth platformer physics,
+   * coyote time, jump buffering, and conveyor surface velocity inheritance.
+   */
+  class Player {
+  constructor({ x, y }) {
+    this.spawnX = x;
+    this.spawnY = y;
+
+    this.width = 30;
+    this.height = 52;
+
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+
+    this.facing = 1; // 1 = right, -1 = left
+    this.grounded = false;
+    this.standingPlatform = null;
+
+    this._coyoteTimer = 0;
+    this._jumpBufferTimer = 0;
+    this._walkCycle = 0;
+
+    // Tuned platformer constants (1280x720 logical space)
+    this.moveAccel = 2200;
+    this.airAccel = 1450;
+    this.maxSpeed = 275;
+    this.groundFriction = 2100;
+    this.airDrag = 420;
+    this.gravity = 1580;
+    this.maxFallSpeed = 820;
+    this.jumpVelocity = -585;
+  }
+
+  reset() {
+    this.x = this.spawnX;
+    this.y = this.spawnY;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.grounded = false;
+    this.standingPlatform = null;
+    this._coyoteTimer = 0;
+    this._jumpBufferTimer = 0;
+  }
+
+  update(dt, input, platforms, audio) {
+    const moveLeft = input.isDown('KeyA') || input.isDown('ArrowLeft');
+    const moveRight = input.isDown('KeyD') || input.isDown('ArrowRight');
+    const jumpPressed =
+      input.wasPressed('Space') || input.wasPressed('KeyW') || input.wasPressed('ArrowUp');
+
+    let dir = 0;
+    if (moveLeft) dir -= 1;
+    if (moveRight) dir += 1;
+
+    if (dir !== 0) {
+      this.facing = dir;
+      const accel = this.grounded ? this.moveAccel : this.airAccel;
+      this.vx += dir * accel * dt;
+      if (Math.abs(this.vx) > this.maxSpeed) {
+        this.vx = Math.sign(this.vx) * this.maxSpeed;
+      }
+    } else {
+      const decel = this.grounded ? this.groundFriction : this.airDrag;
+      if (Math.abs(this.vx) <= decel * dt) {
+        this.vx = 0;
+      } else {
+        this.vx -= Math.sign(this.vx) * decel * dt;
+      }
+    }
+
+    // Coyote time & jump buffer
+    if (this.grounded) {
+      this._coyoteTimer = 0.1;
+    } else {
+      this._coyoteTimer = Math.max(0, this._coyoteTimer - dt);
+    }
+
+    if (jumpPressed) {
+      this._jumpBufferTimer = 0.12;
+    } else {
+      this._jumpBufferTimer = Math.max(0, this._jumpBufferTimer - dt);
+    }
+
+    if (this._jumpBufferTimer > 0 && this._coyoteTimer > 0) {
+      this.vy = this.jumpVelocity;
+      this.grounded = false;
+      this.standingPlatform = null;
+      this._coyoteTimer = 0;
+      this._jumpBufferTimer = 0;
+      if (audio) audio.playRelayClick(880);
+    }
+
+    // Apply gravity
+    this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * dt);
+
+    // Horizontal movement (own velocity + conveyor surface velocity if grounded)
+    const surfaceVx = this.grounded && this.standingPlatform ? this.standingPlatform.surfaceVx : 0;
+    this.x += (this.vx + surfaceVx) * dt;
+    this._resolveHorizontalCollisions(platforms);
+
+    // Clamp to logical stage bounds
+    if (this.x < 16) {
+      this.x = 16;
+      this.vx = 0;
+    } else if (this.x + this.width > 1264) {
+      this.x = 1264 - this.width;
+      this.vx = 0;
+    }
+
+    // Vertical movement
+    this.y += this.vy * dt;
+    this._resolveVerticalCollisions(platforms);
+
+    // Respawn if fallen below bench
+    if (this.y > 760) {
+      this.reset();
+    }
+
+    // Walk animation phase
+    if (this.grounded && Math.abs(this.vx) > 12) {
+      this._walkCycle += dt * (Math.abs(this.vx) * 0.045);
+    } else {
+      this._walkCycle = 0;
+    }
+  }
+
+  _resolveHorizontalCollisions(platforms) {
+    for (const p of platforms) {
+      if (
+        this.x < p.right &&
+        this.x + this.width > p.left &&
+        this.y < p.bottom &&
+        this.y + this.height > p.top
+      ) {
+        if (this.vx > 0) {
+          this.x = p.left - this.width;
+          this.vx = 0;
+        } else if (this.vx < 0) {
+          this.x = p.right;
+          this.vx = 0;
+        }
+      }
+    }
+  }
+
+  _resolveVerticalCollisions(platforms) {
+    this.grounded = false;
+    this.standingPlatform = null;
+
+    for (const p of platforms) {
+      if (
+        this.x < p.right &&
+        this.x + this.width > p.left &&
+        this.y < p.bottom &&
+        this.y + this.height > p.top
+      ) {
+        if (this.vy >= 0) {
+          this.y = p.top - this.height;
+          this.vy = 0;
+          this.grounded = true;
+          this.standingPlatform = p;
+        } else if (this.vy < 0) {
+          this.y = p.bottom;
+          this.vy = 0;
+        }
+      }
+    }
+  }
+
+  render(ctx, glowQuality = 'high') {
+    const cx = this.x + this.width * 0.5;
+    const cy = this.y + this.height * 0.5;
+    const stride = this.grounded ? Math.sin(this._walkCycle) * 5 : 4;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(this.facing, 1);
+
+    // Backpack mini vacuum-tube cell
+    ctx.fillStyle = '#222730';
+    ctx.strokeStyle = '#6f5732';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-16, -10, 7, 20);
+    ctx.strokeRect(-16, -10, 7, 20);
+
+    // Glowing tungsten filament inside backpack
+    ctx.save();
+    ctx.fillStyle = '#ffbe55';
+    if (glowQuality !== 'low') {
+      ctx.shadowColor = '#ff9d2e';
+      ctx.shadowBlur = 10;
+    }
+    ctx.fillRect(-14, -6, 3, 12);
+    ctx.restore();
+
+    // Legs
+    ctx.strokeStyle = '#1b2028';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, 12);
+    ctx.lineTo(-4 - stride, 24);
+    ctx.moveTo(4, 12);
+    ctx.lineTo(4 + stride, 24);
+    ctx.stroke();
+
+    // Futuristic lab coat / exosuit torso
+    ctx.fillStyle = '#d6d2c9';
+    ctx.strokeStyle = '#474f5c';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-10, -10, 20, 24, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Brass chest regulator strap
+    ctx.fillStyle = '#9c7a44';
+    ctx.fillRect(-9, 1, 18, 4);
+
+    // Helmet & cathode-cyan visor
+    ctx.fillStyle = '#252b34';
+    ctx.strokeStyle = '#8d6e3f';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, -17, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.fillStyle = '#5bc8f8';
+    if (glowQuality !== 'low') {
+      ctx.shadowColor = '#5bc8f8';
+      ctx.shadowBlur = 8;
+    }
+    ctx.beginPath();
+    ctx.roundRect(1, -21, 9, 7, 3);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+}
+
+  FR.Player = Player;
+})(window.FR = window.FR || {});

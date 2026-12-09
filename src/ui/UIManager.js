@@ -1,8 +1,9 @@
-/**
- * Binds DOM overlays (Loading Screen, Main Menu, Settings, 10-Chamber Select, HUD)
- * to the Game instance.
- */
-export class UIManager {
+(function (FR) {
+  /**
+   * Binds DOM overlays (Loading Screen, Main Menu, Settings, 10-Chamber Select, HUD)
+   * to the Game instance.
+   */
+  class UIManager {
   constructor(game) {
     this._game = game;
     this._els = {
@@ -38,9 +39,10 @@ export class UIManager {
       chamberHud: document.getElementById('chamber-hud'),
       hudChamberCode: document.getElementById('hud-chamber-code'),
       hudChamberTitle: document.getElementById('hud-chamber-title'),
-      hudNoticeTitle: document.getElementById('hud-notice-title'),
-      hudNoticeDesc: document.getElementById('hud-notice-desc'),
-      hudTargetVoltage: document.getElementById('hud-target-voltage'),
+      hudResistanceVal: document.getElementById('hud-resistance-val'),
+      hudResistanceBar: document.getElementById('hud-resistance-bar'),
+      hudSpeedVal: document.getElementById('hud-speed-val'),
+      hudSpeedBar: document.getElementById('hud-speed-bar'),
       hudFps: document.getElementById('hud-fps'),
       btnBackMenu: document.getElementById('btn-back-menu'),
     };
@@ -50,6 +52,9 @@ export class UIManager {
     this._game.settings.subscribe((cfg) => this._syncSettingsUI(cfg));
     this._game.setFpsListener((fps) => {
       this._els.hudFps.textContent = `${fps} FPS`;
+    });
+    this._game.setTelemetryListener((telemetry) => {
+      this._updateTelemetryHUD(telemetry);
     });
   }
 
@@ -228,8 +233,22 @@ export class UIManager {
 
     this._els.hudChamberCode.textContent = chamber.code;
     this._els.hudChamberTitle.textContent = chamber.title.toUpperCase();
-    this._els.hudNoticeTitle.textContent = `${chamber.code} · ${chamber.title.toUpperCase()}`;
-    this._els.hudNoticeDesc.textContent = chamber.description;
-    this._els.hudTargetVoltage.textContent = `TARGET: ${chamber.voltageTarget}`;
+    if (this._game.scene) {
+      this._updateTelemetryHUD(this._game.scene.getTelemetry());
+    }
+  }
+
+  _updateTelemetryHUD(telemetry) {
+    const resPct = Math.round((telemetry.resistance / telemetry.maxResistance) * 100);
+    const speedPct = Math.round((telemetry.conveyorSpeed / telemetry.maxSpeed) * 100);
+
+    this._els.hudResistanceVal.textContent = `${telemetry.resistance} Ω`;
+    this._els.hudResistanceBar.style.width = `${resPct}%`;
+
+    this._els.hudSpeedVal.textContent = `${telemetry.conveyorSpeed} px/s`;
+    this._els.hudSpeedBar.style.width = `${speedPct}%`;
   }
 }
+
+  FR.UIManager = UIManager;
+})(window.FR = window.FR || {});

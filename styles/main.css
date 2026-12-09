@@ -627,9 +627,73 @@ kbd {
 /* HUD Foundation Stub */
 .hud-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+}
+
+.hud-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hud-gauge {
+  min-width: 195px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hud-gauge__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.hud-gauge__track {
+  height: 7px;
+  border-radius: 999px;
+  background: #0b0d10;
+  border: 1px solid #343b46;
+  overflow: hidden;
+}
+
+.hud-gauge__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.06s linear;
+}
+
+.hud-gauge__fill--resistance {
+  background: linear-gradient(90deg, #b89150 0%, #6f5732 100%);
+}
+
+.hud-gauge__fill--speed {
+  background: linear-gradient(90deg, var(--tungsten-deep) 0%, var(--tungsten-amber) 65%, var(--tungsten-core) 100%);
+  box-shadow: 0 0 10px var(--tungsten-glow);
+}
+
+.hud-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+.hud-controls-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
 .hud-actions {

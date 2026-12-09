@@ -1,9 +1,10 @@
-/**
- * Architecture manifest for all 10 playable chambers in Filament Rheostat.
- * Each entry defines metadata, thermionic parameters, and progression hooks
- * ready for level geometry and entity loaders.
- */
-export const LEVEL_MANIFEST = Object.freeze([
+(function (FR) {
+  /**
+   * Architecture manifest for all 10 playable chambers in Filament Rheostat.
+   * Each entry defines metadata, thermionic parameters, and progression hooks
+   * ready for level geometry and entity loaders.
+   */
+  const LEVEL_MANIFEST = Object.freeze([
   {
     id: 1,
     code: 'CH-01',
@@ -105,3 +106,6 @@ export const LEVEL_MANIFEST = Object.freeze([
     geometryModule: null,
   },
 ]);
+
+  FR.LEVEL_MANIFEST = LEVEL_MANIFEST;
+})(window.FR = window.FR || {});

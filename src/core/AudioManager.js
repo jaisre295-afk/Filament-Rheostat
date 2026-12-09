@@ -1,8 +1,9 @@
-/**
- * Procedural Web Audio synthesizer for vacuum-tube hum and mechanical relay clicks.
- * Activates cleanly on first user gesture to respect browser autoplay policies.
- */
-export class AudioManager {
+(function (FR) {
+  /**
+   * Procedural Web Audio synthesizer for vacuum-tube hum and mechanical relay clicks.
+   * Activates cleanly on first user gesture to respect browser autoplay policies.
+   */
+  class AudioManager {
   constructor(settingsManager) {
     this._settings = settingsManager;
     this._ctx = null;
@@ -95,3 +96,6 @@ export class AudioManager {
     osc.stop(now + 0.055);
   }
 }
+
+  FR.AudioManager = AudioManager;
+})(window.FR = window.FR || {});
