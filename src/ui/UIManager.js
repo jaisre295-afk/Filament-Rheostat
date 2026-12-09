@@ -1,0 +1,235 @@
+/**
+ * Binds DOM overlays (Loading Screen, Main Menu, Settings, 10-Chamber Select, HUD)
+ * to the Game instance.
+ */
+export class UIManager {
+  constructor(game) {
+    this._game = game;
+    this._els = {
+      loadingScreen: document.getElementById('loading-screen'),
+      loadingBarFill: document.getElementById('loading-bar-fill'),
+      loadingStatus: document.getElementById('loading-status'),
+      loadingPercent: document.getElementById('loading-percent'),
+
+      mainMenu: document.getElementById('main-menu'),
+      btnPlay: document.getElementById('btn-play'),
+      btnChambers: document.getElementById('btn-chambers'),
+      btnSettings: document.getElementById('btn-settings'),
+
+      chambersModal: document.getElementById('chambers-modal'),
+      chambersGrid: document.getElementById('chambers-grid'),
+      btnCloseChambers: document.getElementById('btn-close-chambers'),
+
+      settingsModal: document.getElementById('settings-modal'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      btnResetSettings: document.getElementById('btn-reset-settings'),
+      btnSaveSettings: document.getElementById('btn-save-settings'),
+
+      masterVol: document.getElementById('setting-master-vol'),
+      valMasterVol: document.getElementById('val-master-vol'),
+      ambienceVol: document.getElementById('setting-ambience-vol'),
+      valAmbienceVol: document.getElementById('val-ambience-vol'),
+      sfxVol: document.getElementById('setting-sfx-vol'),
+      valSfxVol: document.getElementById('val-sfx-vol'),
+      glowQuality: document.getElementById('setting-glow-quality'),
+      screenShake: document.getElementById('setting-screen-shake'),
+      showFps: document.getElementById('setting-show-fps'),
+
+      chamberHud: document.getElementById('chamber-hud'),
+      hudChamberCode: document.getElementById('hud-chamber-code'),
+      hudChamberTitle: document.getElementById('hud-chamber-title'),
+      hudNoticeTitle: document.getElementById('hud-notice-title'),
+      hudNoticeDesc: document.getElementById('hud-notice-desc'),
+      hudTargetVoltage: document.getElementById('hud-target-voltage'),
+      hudFps: document.getElementById('hud-fps'),
+      btnBackMenu: document.getElementById('btn-back-menu'),
+    };
+
+    this._bindEvents();
+    this._syncSettingsUI(this._game.settings.getAll());
+    this._game.settings.subscribe((cfg) => this._syncSettingsUI(cfg));
+    this._game.setFpsListener((fps) => {
+      this._els.hudFps.textContent = `${fps} FPS`;
+    });
+  }
+
+  updateLoadProgress(progress, label) {
+    const pct = Math.round(progress * 100);
+    const volts = (progress * 6.3).toFixed(1);
+    this._els.loadingBarFill.style.width = `${pct}%`;
+    this._els.loadingStatus.textContent = label;
+    this._els.loadingPercent.textContent = `${pct}% · ${volts}V`;
+  }
+
+  showMainMenu() {
+    this._els.loadingScreen.classList.remove('is-active');
+    this._els.mainMenu.hidden = false;
+    this._els.chamberHud.hidden = true;
+    this._els.settingsModal.hidden = true;
+    this._els.chambersModal.hidden = true;
+  }
+
+  _bindEvents() {
+    const unlockAndClick = (pitch = 680) => {
+      this._game.audio.unlock();
+      this._game.audio.playRelayClick(pitch);
+    };
+
+    this._els.btnPlay.addEventListener('click', () => {
+      unlockAndClick(760);
+      this._launchChamber(1);
+    });
+
+    this._els.btnChambers.addEventListener('click', () => {
+      unlockAndClick(640);
+      this._renderChambersGrid();
+      this._els.chambersModal.hidden = false;
+    });
+
+    this._els.btnCloseChambers.addEventListener('click', () => {
+      unlockAndClick(520);
+      this._els.chambersModal.hidden = true;
+    });
+
+    this._els.btnSettings.addEventListener('click', () => {
+      unlockAndClick(640);
+      this._els.settingsModal.hidden = false;
+    });
+
+    this._els.btnCloseSettings.addEventListener('click', () => {
+      unlockAndClick(520);
+      this._els.settingsModal.hidden = true;
+    });
+
+    this._els.btnSaveSettings.addEventListener('click', () => {
+      unlockAndClick(740);
+      this._els.settingsModal.hidden = true;
+    });
+
+    this._els.btnResetSettings.addEventListener('click', () => {
+      unlockAndClick(480);
+      const defaults = this._game.settings.reset();
+      this._syncSettingsUI(defaults);
+    });
+
+    this._els.btnBackMenu.addEventListener('click', () => {
+      unlockAndClick(520);
+      this._game.returnToMenu();
+      this.showMainMenu();
+    });
+
+    // Live Settings Bindings
+    this._els.masterVol.addEventListener('input', (e) => {
+      this._game.settings.update({ masterVolume: Number(e.target.value) });
+    });
+
+    this._els.ambienceVol.addEventListener('input', (e) => {
+      this._game.settings.update({ ambienceVolume: Number(e.target.value) });
+    });
+
+    this._els.sfxVol.addEventListener('input', (e) => {
+      this._game.settings.update({ sfxVolume: Number(e.target.value) });
+    });
+
+    this._els.glowQuality.addEventListener('change', (e) => {
+      unlockAndClick(600);
+      this._game.settings.update({ glowQuality: e.target.value });
+    });
+
+    this._els.screenShake.addEventListener('change', (e) => {
+      unlockAndClick(600);
+      this._game.settings.update({ screenShake: e.target.checked });
+    });
+
+    this._els.showFps.addEventListener('change', (e) => {
+      unlockAndClick(600);
+      this._game.settings.update({ showFps: e.target.checked });
+    });
+
+    // Global Escape key handling for modals and HUD
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape') return;
+      if (!this._els.settingsModal.hidden) {
+        unlockAndClick(520);
+        this._els.settingsModal.hidden = true;
+      } else if (!this._els.chambersModal.hidden) {
+        unlockAndClick(520);
+        this._els.chambersModal.hidden = true;
+      } else if (!this._els.chamberHud.hidden) {
+        unlockAndClick(520);
+        this._game.returnToMenu();
+        this.showMainMenu();
+      }
+    });
+  }
+
+  _syncSettingsUI(cfg) {
+    this._els.masterVol.value = cfg.masterVolume;
+    this._els.valMasterVol.textContent = `${cfg.masterVolume}%`;
+
+    this._els.ambienceVol.value = cfg.ambienceVolume;
+    this._els.valAmbienceVol.textContent = `${cfg.ambienceVolume}%`;
+
+    this._els.sfxVol.value = cfg.sfxVolume;
+    this._els.valSfxVol.textContent = `${cfg.sfxVolume}%`;
+
+    this._els.glowQuality.value = cfg.glowQuality;
+    this._els.screenShake.checked = cfg.screenShake;
+    this._els.showFps.checked = cfg.showFps;
+    this._els.hudFps.hidden = !cfg.showFps;
+  }
+
+  _renderChambersGrid() {
+    const chambers = this._game.levels.getChambers();
+    this._els.chambersGrid.innerHTML = '';
+
+    for (const chamber of chambers) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chamber-card';
+      btn.disabled = !chamber.unlocked;
+      btn.setAttribute('role', 'listitem');
+
+      const statusText = chamber.completed
+        ? 'STABILIZED'
+        : chamber.unlocked
+          ? 'READY'
+          : 'LOCKED';
+
+      btn.innerHTML = `
+        <div class="chamber-card__top mono">
+          <span>${chamber.code}</span>
+          <span>${chamber.voltageTarget}</span>
+        </div>
+        <div class="chamber-card__title">${chamber.title}</div>
+        <div class="chamber-card__meta mono">${chamber.sector} · ${statusText}</div>
+      `;
+
+      if (chamber.unlocked) {
+        btn.addEventListener('click', () => {
+          this._game.audio.unlock();
+          this._game.audio.playRelayClick(760);
+          this._launchChamber(chamber.id);
+        });
+      }
+
+      this._els.chambersGrid.appendChild(btn);
+    }
+  }
+
+  _launchChamber(chamberId) {
+    const chamber = this._game.startChamber(chamberId);
+    if (!chamber) return;
+
+    this._els.mainMenu.hidden = true;
+    this._els.chambersModal.hidden = true;
+    this._els.settingsModal.hidden = true;
+    this._els.chamberHud.hidden = false;
+
+    this._els.hudChamberCode.textContent = chamber.code;
+    this._els.hudChamberTitle.textContent = chamber.title.toUpperCase();
+    this._els.hudNoticeTitle.textContent = `${chamber.code} · ${chamber.title.toUpperCase()}`;
+    this._els.hudNoticeDesc.textContent = chamber.description;
+    this._els.hudTargetVoltage.textContent = `TARGET: ${chamber.voltageTarget}`;
+  }
+}

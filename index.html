@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Filament Rheostat — Vacuum-Tube Laboratory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Responsive Game Canvas Stage -->
+    <div id="canvas-stage" class="canvas-stage">
+      <canvas id="game-canvas" aria-label="Filament Rheostat Game Canvas"></canvas>
+      <div class="crt-vignette" aria-hidden="true"></div>
+    </div>
+
+    <!-- Loading Screen Overlay -->
+    <section id="loading-screen" class="overlay overlay--loading is-active" aria-label="Loading Screen">
+      <div class="lab-panel loading-card">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <div class="loading-card__badge">HEATER CATHODE WARM-UP</div>
+        <h1 class="brand-title brand-title--compact">FILAMENT RHEOSTAT</h1>
+
+        <div class="filament-meter">
+          <div class="filament-meter__tube">
+            <div id="loading-bar-fill" class="filament-meter__fill" style="width: 0%"></div>
+            <div class="filament-meter__glass"></div>
+          </div>
+          <div class="filament-meter__readouts">
+            <span id="loading-status" class="mono">INITIALIZING CAPACITORS...</span>
+            <span id="loading-percent" class="mono accent-amber">0% · 0.0V</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Menu Overlay -->
+    <main id="main-menu" class="overlay overlay--menu" aria-label="Main Menu" hidden>
+      <div class="menu-layout">
+        <header class="menu-header">
+          <div class="plate-tag">
+            <span class="status-led status-led--amber"></span>
+            <span class="mono">LAB UNIT 04 // THERMIONIC BENCH</span>
+          </div>
+          <h1 class="brand-title">
+            <span class="brand-title__top">FILAMENT</span>
+            <span class="brand-title__bottom">RHEOSTAT</span>
+          </h1>
+          <p class="brand-subtitle">
+            Precision 2D Platformer · High-Voltage Vacuum-Tube Research Facility
+          </p>
+        </header>
+
+        <nav class="menu-actions lab-panel" aria-label="Primary Navigation">
+          <div class="rivet rivet--tl"></div>
+          <div class="rivet rivet--tr"></div>
+          <div class="rivet rivet--bl"></div>
+          <div class="rivet rivet--br"></div>
+
+          <button id="btn-play" class="lab-btn lab-btn--primary" type="button">
+            <span class="lab-btn__filament" aria-hidden="true"></span>
+            <span class="lab-btn__label">PLAY</span>
+            <span class="lab-btn__meta mono">CHAMBER 01</span>
+          </button>
+
+          <button id="btn-chambers" class="lab-btn" type="button">
+            <span class="lab-btn__label">CHAMBERS</span>
+            <span class="lab-btn__meta mono">10 SECTORS</span>
+          </button>
+
+          <button id="btn-settings" class="lab-btn" type="button">
+            <span class="lab-btn__label">SETTINGS</span>
+            <span class="lab-btn__meta mono">CALIBRATION</span>
+          </button>
+        </nav>
+
+        <footer class="menu-footer mono">
+          <span>HEATER: 6.3V AC</span>
+          <span>·</span>
+          <span>10-CHAMBER ARCHITECTURE READY</span>
+          <span>·</span>
+          <span>v0.1.0 FOUNDATION</span>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 10-Level Chamber Select Overlay -->
+    <section id="chambers-modal" class="overlay overlay--modal" aria-label="Chamber Select" hidden>
+      <div class="lab-panel modal-card modal-card--wide">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <header class="modal-header">
+          <div>
+            <div class="mono modal-kicker">FACILITY SCHEMATIC // 10 PLAYABLE CHAMBERS</div>
+            <h2 class="modal-title">TEST CHAMBERS</h2>
+          </div>
+          <button id="btn-close-chambers" class="icon-btn mono" type="button" aria-label="Close Chambers">
+            ESC · CLOSE
+          </button>
+        </header>
+
+        <div id="chambers-grid" class="chambers-grid" role="list">
+          <!-- Populated dynamically from levelManifest.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings / Calibration Overlay -->
+    <section id="settings-modal" class="overlay overlay--modal" aria-label="Settings" hidden>
+      <div class="lab-panel modal-card">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <header class="modal-header">
+          <div>
+            <div class="mono modal-kicker">INSTRUMENT CALIBRATION</div>
+            <h2 class="modal-title">SETTINGS</h2>
+          </div>
+          <button id="btn-close-settings" class="icon-btn mono" type="button" aria-label="Close Settings">
+            ESC · CLOSE
+          </button>
+        </header>
+
+        <div class="settings-body">
+          <div class="settings-group">
+            <h3 class="settings-group__title mono">AUDIO &amp; THERMIONIC HUM</h3>
+
+            <label class="setting-row">
+              <span class="setting-row__label">Master Gain</span>
+              <div class="setting-row__control">
+                <input id="setting-master-vol" type="range" min="0" max="100" value="80" />
+                <span id="val-master-vol" class="mono setting-val">80%</span>
+              </div>
+            </label>
+
+            <label class="setting-row">
+              <span class="setting-row__label">Tube Ambience</span>
+              <div class="setting-row__control">
+                <input id="setting-ambience-vol" type="range" min="0" max="100" value="65" />
+                <span id="val-ambience-vol" class="mono setting-val">65%</span>
+              </div>
+            </label>
+
+            <label class="setting-row">
+              <span class="setting-row__label">Relay &amp; Switch SFX</span>
+              <div class="setting-row__control">
+                <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" />
+                <span id="val-sfx-vol" class="mono setting-val">85%</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group__title mono">OPTICS &amp; DISPLAY</h3>
+
+            <label class="setting-row">
+              <span class="setting-row__label">Filament Glow Quality</span>
+              <div class="setting-row__control">
+                <select id="setting-glow-quality" class="lab-select mono">
+                  <option value="high">HIGH (VOLUMETRIC)</option>
+                  <option value="medium">MEDIUM (BALANCED)</option>
+                  <option value="low">LOW (PERFORMANCE)</option>
+                </select>
+              </div>
+            </label>
+
+            <label class="setting-row setting-row--toggle">
+              <span class="setting-row__label">Camera Impulse / Shake</span>
+              <input id="setting-screen-shake" type="checkbox" class="lab-toggle" checked />
+            </label>
+
+            <label class="setting-row setting-row--toggle">
+              <span class="setting-row__label">Oscilloscope FPS Readout</span>
+              <input id="setting-show-fps" type="checkbox" class="lab-toggle" />
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h3 class="settings-group__title mono">BENCH CONTROLS</h3>
+            <div class="controls-legend mono">
+              <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>◀</kbd> <kbd>▶</kbd> · Move</div>
+              <div><kbd>W</kbd> / <kbd>SPACE</kbd> · Jump</div>
+              <div><kbd>R</kbd> · Reset Chamber</div>
+              <div><kbd>ESC</kbd> · Pause / Menu</div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button id="btn-reset-settings" class="lab-btn lab-btn--ghost mono" type="button">
+            RESET DEFAULTS
+          </button>
+          <button id="btn-save-settings" class="lab-btn lab-btn--primary" type="button">
+            <span class="lab-btn__label">APPLY &amp; RETURN</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Minimal Gameplay Foundation Stub Overlay -->
+    <section id="chamber-hud" class="overlay overlay--hud" aria-label="Chamber HUD" hidden>
+      <div class="hud-top">
+        <div class="lab-panel hud-pill">
+          <span class="status-led status-led--amber"></span>
+          <span id="hud-chamber-code" class="mono">CH-01</span>
+          <span class="hud-sep">|</span>
+          <span id="hud-chamber-title">COLD CATHODE</span>
+        </div>
+
+        <div class="hud-actions">
+          <span id="hud-fps" class="lab-panel hud-pill mono" hidden>60 FPS</span>
+          <button id="btn-back-menu" class="lab-btn lab-btn--compact mono" type="button">
+            ESC · MENU
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-center-notice lab-panel">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+        <div class="mono modal-kicker">CHAMBER ARCHITECTURE INITIALIZED</div>
+        <h2 id="hud-notice-title" class="modal-title">CHAMBER 01 READY</h2>
+        <p id="hud-notice-desc" class="hud-notice-desc">
+          Level manifest, fixed-timestep loop, and responsive canvas stage are active.
+        </p>
+        <div class="hud-notice-meta mono">
+          <span id="hud-target-voltage">TARGET: 6.3V</span>
+          <span>·</span>
+          <span>GAMEPLAY MODULES PENDING</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
