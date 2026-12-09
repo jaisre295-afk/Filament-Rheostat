@@ -24,32 +24,63 @@
       direction: 1,
     });
 
-    this.platforms = [
-      new FR.Platform({ x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' }),
-      new FR.Platform({ x: 340, y: 505, width: 120, height: 24, label: 'STEP' }),
-      this.conveyor,
-      new FR.Platform({ x: 865, y: 460, width: 260, height: 34, label: 'CATHODE DECK' }),
-      new FR.Platform({ x: 430, y: 604, width: 790, height: 36, label: 'LOWER CATWALK' }),
-    ];
+      this.platforms = [
+        new FR.Platform({ x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' }),
+        new FR.Platform({ x: 340, y: 505, width: 120, height: 24, label: 'STEP' }),
+        this.conveyor,
+        new FR.Platform({ x: 865, y: 460, width: 260, height: 34, label: 'CATHODE DECK' }),
+        new FR.Platform({ x: 430, y: 604, width: 790, height: 36, label: 'LOWER CATWALK' }),
+      ];
 
-    this.player = new FR.Player({ x: 130, y: 520 });
-  }
+      this.barriers = [
+        new FR.PhaseBarrier({
+          x: 650,
+          y: 368,
+          width: 22,
+          height: 92,
+          cyanDuration: 2.6,
+          amberDuration: 1.2,
+          redDuration: 2.2,
+          phaseOffset: 0,
+          label: 'GATE-A',
+        }),
+        new FR.PhaseBarrier({
+          x: 885,
+          y: 368,
+          width: 22,
+          height: 92,
+          cyanDuration: 2.6,
+          amberDuration: 1.2,
+          redDuration: 2.2,
+          phaseOffset: 3.0,
+          label: 'GATE-B',
+        }),
+      ];
 
-  reset() {
-    this.rheostat.reset();
-    this.player.reset();
-  }
-
-  update(dt, input, audio) {
-    if (input.wasPressed('KeyR')) {
-      this.reset();
-      if (audio) audio.playRelayClick(520);
+      this.player = new FR.Player({ x: 130, y: 520 });
     }
 
-    this.rheostat.update(dt, input);
-    this.conveyor.update(dt);
-    this.player.update(dt, input, this.platforms, audio);
-  }
+    reset() {
+      this.rheostat.reset();
+      for (const barrier of this.barriers) {
+        barrier.reset();
+      }
+      this.player.reset();
+    }
+
+    update(dt, input, audio) {
+      if (input.wasPressed('KeyR')) {
+        this.reset();
+        if (audio) audio.playRelayClick(520);
+      }
+
+      this.rheostat.update(dt, input);
+      this.conveyor.update(dt);
+      for (const barrier of this.barriers) {
+        barrier.update(dt);
+      }
+      this.player.update(dt, input, this.platforms, audio, this.barriers);
+    }
 
   getTelemetry() {
     return {
@@ -66,6 +97,10 @@
 
     for (const platform of this.platforms) {
       platform.render(ctx, glowQuality);
+    }
+
+    for (const barrier of this.barriers) {
+      barrier.render(ctx, glowQuality);
     }
 
     this.rheostat.render(ctx, glowQuality);

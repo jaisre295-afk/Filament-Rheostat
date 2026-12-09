@@ -47,7 +47,7 @@
     this._jumpBufferTimer = 0;
   }
 
-  update(dt, input, platforms, audio) {
+  update(dt, input, platforms, audio, barriers = []) {
     const moveLeft = input.isDown('KeyA') || input.isDown('ArrowLeft');
     const moveRight = input.isDown('KeyD') || input.isDown('ArrowRight');
     const jumpPressed =
@@ -98,10 +98,14 @@
     // Apply gravity
     this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * dt);
 
+    const activeBarriers = barriers.filter((b) => b.isSolid);
+    const colliders = activeBarriers.length > 0 ? platforms.concat(activeBarriers) : platforms;
+
     // Horizontal movement (own velocity + conveyor surface velocity if grounded)
     const surfaceVx = this.grounded && this.standingPlatform ? this.standingPlatform.surfaceVx : 0;
-    this.x += (this.vx + surfaceVx) * dt;
-    this._resolveHorizontalCollisions(platforms);
+    const moveDx = (this.vx + surfaceVx) * dt;
+    this.x += moveDx;
+    this._resolveHorizontalCollisions(colliders, moveDx);
 
     // Clamp to logical stage bounds
     if (this.x < 16) {
@@ -114,7 +118,7 @@
 
     // Vertical movement
     this.y += this.vy * dt;
-    this._resolveVerticalCollisions(platforms);
+    this._resolveVerticalCollisions(colliders);
 
     // Respawn if fallen below bench
     if (this.y > 760) {
@@ -129,19 +133,29 @@
     }
   }
 
-  _resolveHorizontalCollisions(platforms) {
-    for (const p of platforms) {
+  _resolveHorizontalCollisions(colliders, moveDx = 0) {
+    for (const p of colliders) {
       if (
         this.x < p.right &&
         this.x + this.width > p.left &&
         this.y < p.bottom &&
         this.y + this.height > p.top
       ) {
-        if (this.vx > 0) {
+        if (moveDx > 0) {
           this.x = p.left - this.width;
           this.vx = 0;
-        } else if (this.vx < 0) {
+        } else if (moveDx < 0) {
           this.x = p.right;
+          this.vx = 0;
+        } else {
+          // Eject cleanly to nearest edge if a barrier locked while overlapping
+          const overlapLeft = this.x + this.width - p.left;
+          const overlapRight = p.right - this.x;
+          if (overlapLeft <= overlapRight) {
+            this.x = p.left - this.width;
+          } else {
+            this.x = p.right;
+          }
           this.vx = 0;
         }
       }
