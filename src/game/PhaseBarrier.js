@@ -64,7 +64,9 @@
 
       this._currentRgb = [...PHASE_CONFIG.CYAN.rgb];
       this._pulseTimer = 0;
+      this._activationFlash = 0;
       this._syncPhaseState();
+      this._prevPhase = this.phase;
     }
 
     get left() {
@@ -110,14 +112,24 @@
       this._elapsed = this.phaseOffset % this.cycleDuration;
       if (this._elapsed < 0) this._elapsed += this.cycleDuration;
       this._pulseTimer = 0;
+      this._activationFlash = 0;
       this._syncPhaseState();
+      this._prevPhase = this.phase;
       this._currentRgb = [...PHASE_CONFIG[this.phase].rgb];
     }
 
     update(dt) {
       this._elapsed = (this._elapsed + dt) % this.cycleDuration;
       this._pulseTimer += dt;
+      if (this._activationFlash > 0) {
+        this._activationFlash = Math.max(0, this._activationFlash - dt * 4.2);
+      }
       this._syncPhaseState();
+
+      if (this.phase === PHASES.RED && this._prevPhase !== PHASES.RED) {
+        this._activationFlash = 1;
+      }
+      this._prevPhase = this.phase;
 
       const targetRgb = PHASE_CONFIG[this.phase].rgb;
       const blend = Math.min(1, dt * 11);
@@ -179,6 +191,12 @@
       }
 
       if (this.isSolid) {
+        // Activation flash burst when snapping into RED
+        if (this._activationFlash > 0) {
+          ctx.fillStyle = `rgba(255, 190, 185, ${this._activationFlash * 0.45})`;
+          ctx.fillRect(this.x - 4, beamTop, this.width + 8, beamBottom - beamTop);
+        }
+
         // Outer plasma + bright incandescent laser core
         ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.92)`;
         ctx.lineWidth = 5;
@@ -193,6 +211,16 @@
         ctx.moveTo(centerX, beamTop);
         ctx.lineTo(centerX, beamBottom);
         ctx.stroke();
+
+        // Travelling high-voltage energy nodes along the active laser
+        const span = beamBottom - beamTop;
+        for (let i = 0; i < 3; i++) {
+          const nodeY = beamTop + ((this._pulseTimer * 210 + i * (span / 3)) % span);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(centerX, nodeY, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (isAmber) {
         // Dual converging pre-activation warning beams + travelling scan pulse
         const converge = (1 - this.phaseProgress) * 5;
@@ -211,6 +239,20 @@
         const pulseY = beamTop + ((this._pulseTimer * 320) % (beamBottom - beamTop));
         ctx.fillStyle = 'rgba(255, 230, 175, 0.85)';
         ctx.fillRect(this.x + 3, pulseY - 2, this.width - 6, 4);
+
+        // Subtle warning ticks flanking the beam
+        ctx.strokeStyle = `rgba(255, 190, 85, ${0.3 + 0.45 * flicker})`;
+        ctx.lineWidth = 1.4;
+        for (let ty = beamTop + 36; ty < beamBottom - 30; ty += 56) {
+          ctx.beginPath();
+          ctx.moveTo(this.x - 3, ty - 4);
+          ctx.lineTo(this.x + 2, ty);
+          ctx.lineTo(this.x - 3, ty + 4);
+          ctx.moveTo(this.right + 3, ty - 4);
+          ctx.lineTo(this.right - 2, ty);
+          ctx.lineTo(this.right + 3, ty + 4);
+          ctx.stroke();
+        }
       } else {
         // Cyan OPEN state: subtle permeable guide beam
         ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.32)`;
@@ -284,8 +326,15 @@
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
 
+      const ledBlink =
+        this.phase === PHASES.AMBER
+          ? 0.4 + 0.6 * Math.abs(Math.sin(this._pulseTimer * 10))
+          : 1;
+      ctx.save();
+      ctx.globalAlpha = ledBlink;
       ctx.fillStyle = accentColor;
       ctx.fillRect(x + 4, y + h * 0.5 - 1.5, w - 8, 3);
+      ctx.restore();
     }
   }
 

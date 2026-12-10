@@ -127,12 +127,30 @@
         ctx.fill();
       }
 
-      // Bakelite & brass base socket
+      // Bakelite & brass base socket + warning beacon LED
       ctx.fillStyle = '#181c22';
       ctx.strokeStyle = '#6f5732';
       ctx.lineWidth = 1.5;
       ctx.fillRect(this.x + 2, this.baseY - 10, this.width - 4, 10);
       ctx.strokeRect(this.x + 2, this.baseY - 10, this.width - 4, 10);
+
+      const ledBlink = isHot
+        ? Math.sin(this._pulseTimer * 18) > 0
+        : isWarn
+          ? Math.sin(this._pulseTimer * 8) > 0
+          : false;
+      ctx.fillStyle = isHot
+        ? ledBlink
+          ? '#ff4b3e'
+          : '#591a16'
+        : isWarn
+          ? ledBlink
+            ? '#ffbe55'
+            : '#4a3518'
+          : '#3a4250';
+      ctx.beginPath();
+      ctx.arc(this.centerX, this.baseY - 5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
 
       // Domed glass envelope
       const glassGrad = ctx.createLinearGradient(this.x, this.y, this.x + this.width, this.baseY - 10);
@@ -198,6 +216,24 @@
       ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * h), barH - 2);
 
       if (isWarn || isHot) {
+        // Rising heat distortion shimmer waves above the glass dome
+        ctx.save();
+        ctx.strokeStyle = isHot
+          ? `rgba(255, 110, 90, ${0.32 * flicker})`
+          : `rgba(255, 190, 85, ${0.22 * flicker})`;
+        ctx.lineWidth = 1.2;
+        for (const offset of [-7, 7]) {
+          ctx.beginPath();
+          for (let wy = 0; wy <= 22; wy += 4) {
+            const wx = this.centerX + offset + Math.sin(this._pulseTimer * 9 + wy * 0.35 + offset) * 2.5;
+            const py = this.y + 4 - wy;
+            if (wy === 0) ctx.moveTo(wx, py);
+            else ctx.lineTo(wx, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
         // Rising thermal warning / overheat pulse ring around dome
         const ringY = this.baseY - 14 - ((this._pulseTimer * (isHot ? 55 : 32)) % (this.height - 14));
         const ringAlpha = isHot ? 0.75 * flicker : 0.45 * flicker;

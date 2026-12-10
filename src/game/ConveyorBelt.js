@@ -206,10 +206,12 @@
         const zw = (z.end - z.start) * this.width;
         const mult = z.multiplier;
 
-        // Subtle zone tint
+        // Subtle zone tint & top warning stripe for high-speed surge zones
         if (mult > 1.15) {
-          ctx.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.08 + power * 0.1})`;
+          ctx.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.12 + power * 0.14})`;
           ctx.fillRect(zx, this.y + 3, zw, this.height - 6);
+          ctx.fillStyle = `rgba(255, 190, 85, ${0.35 + power * 0.45})`;
+          ctx.fillRect(zx, this.y + 3, zw, 2.5);
         } else if (mult < 0.85) {
           ctx.fillStyle = 'rgba(10, 12, 16, 0.35)';
           ctx.fillRect(zx, this.y + 3, zw, this.height - 6);
@@ -271,14 +273,14 @@
         }
       }
 
-      // Overall base speed label below belt
+      // Overall base speed label below belt (with REV tag on counter-current belts)
       ctx.fillStyle = accentHex;
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      const arrow = this.direction >= 0 ? '→' : '←';
+      const arrow = this.direction >= 0 ? '→' : '← REV';
       ctx.fillText(
-        `CONV-${this.rheostat.nodeId} ${arrow} ${Math.round(Math.abs(this.surfaceVx))} px/s BASE`,
+        `CONV-${this.rheostat.nodeId} ${arrow} ${Math.round(Math.abs(this.surfaceVx))} px/s`,
         this.x + this.width * 0.5,
         this.bottom + 15
       );
