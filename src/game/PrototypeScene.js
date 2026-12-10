@@ -1,149 +1,75 @@
 (function (FR) {
+  const VIEWPORT_WIDTH = 1280;
+
   /**
-   * Playable prototype test bench combining a futuristic scientist,
-   * industrial platforms, two independent rheostat-conveyor nodes (Amber A & Cyan B),
-   * phase barriers, and overheating glass anode hazards.
+   * Playable chamber scene that builds a level from FR.LEVEL_DESIGNS,
+   * manages smooth horizontal camera scrolling, dual-node rheostat mouse controls,
+   * conveyor belts, laser barriers, glass anode hazards, and the exit gate.
    */
   class PrototypeScene {
     constructor(chamberId = 1) {
       this.chamberId = chamberId;
       this.tutorial = new FR.TutorialSystem(chamberId);
-      // Node A: Tungsten Amber -> drives lower-mid Conveyor A (Right)
+
+      const design = (FR.LEVEL_DESIGNS && FR.LEVEL_DESIGNS[chamberId]) || FR.LEVEL_DESIGNS[1];
+      this.worldWidth = design.width || VIEWPORT_WIDTH;
+      this.cameraX = 0;
+
+      // Node A: Tungsten Amber
       this.rheostatA = new FR.Rheostat({
-        x: 215,
-        y: 580,
+        x: design.rheostatA.x,
+        y: design.rheostatA.y,
         nodeId: 'A',
         theme: 'amber',
-        initialResistance: 50,
+        initialResistance: design.rheostatA.initialResistance ?? 50,
         minResistance: 0,
         maxResistance: 100,
-        maxSpeed: 260,
+        maxSpeed: design.rheostatA.maxSpeed ?? 260,
         adjustRate: 55,
       });
       this.rheostatA.selected = true;
 
-      this.conveyorA_Lift = new FR.ConveyorBelt({
-        x: 345,
-        y: 530,
-        width: 120,
-        height: 26,
-        rheostat: this.rheostatA,
-        direction: 1,
-        motion: {
-          endX: 345,
-          endY: 468,
-          period: 4.6,
-          phase: 0,
-        },
-      });
-
-      this.conveyorA = new FR.ConveyorBelt({
-        x: 490,
-        y: 460,
-        width: 340,
-        height: 30,
-        rheostat: this.rheostatA,
-        direction: 1,
-        zones: [
-          { start: 0, end: 0.35, multiplier: 0.7, label: '0.7×' },
-          { start: 0.35, end: 0.68, multiplier: 1.0, label: '1.0×' },
-          { start: 0.68, end: 1.0, multiplier: 1.45, label: '1.45×' },
-        ],
-      });
-
-      // Node B: Cathode Cyan -> drives upper Conveyor B (Left)
+      // Node B: Cathode Cyan
       this.rheostatB = new FR.Rheostat({
-        x: 1125,
-        y: 460,
+        x: design.rheostatB.x,
+        y: design.rheostatB.y,
         nodeId: 'B',
         theme: 'cyan',
-        initialResistance: 40,
+        initialResistance: design.rheostatB.initialResistance ?? 45,
         minResistance: 0,
         maxResistance: 100,
-        maxSpeed: 260,
+        maxSpeed: design.rheostatB.maxSpeed ?? 260,
         adjustRate: 55,
       });
 
       this.rheostats = [this.rheostatA, this.rheostatB];
 
-      this.conveyorB = new FR.ConveyorBelt({
-        x: 505,
-        y: 295,
-        width: 260,
-        height: 28,
-        rheostat: this.rheostatB,
-        direction: -1,
-        zones: [
-          { start: 0, end: 0.52, multiplier: 1.35, label: '1.35×' },
-          { start: 0.52, end: 1.0, multiplier: 0.75, label: '0.75×' },
-        ],
-        motion: {
-          endX: 615,
-          endY: 295,
-          period: 5.4,
-          phase: 0,
-        },
+      this.conveyors = design.conveyors.map((cfg) => {
+        const linkedRheostat = cfg.node === 'B' ? this.rheostatB : this.rheostatA;
+        return new FR.ConveyorBelt({
+          ...cfg,
+          rheostat: linkedRheostat,
+        });
       });
 
-      this.platforms = [
-        new FR.Platform({ x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' }),
-        this.conveyorA_Lift,
-        this.conveyorA,
-        new FR.Platform({ x: 865, y: 460, width: 340, height: 34, label: 'CATHODE DECK' }),
-        new FR.Platform({ x: 915, y: 368, width: 110, height: 22, label: 'RELAY STEP' }),
-        this.conveyorB,
-        new FR.Platform({ x: 240, y: 295, width: 240, height: 30, label: 'UPPER OBSERVATORY' }),
-        new FR.Platform({ x: 430, y: 596, width: 790, height: 36, label: 'LOWER CATWALK' }),
-      ];
+      this.conveyorA = this.conveyors.find((c) => c.rheostat === this.rheostatA) || this.conveyors[0];
+      this.conveyorB = this.conveyors.find((c) => c.rheostat === this.rheostatB) || this.conveyors[0];
 
-      this.barriers = [
-        new FR.PhaseBarrier({
-          x: 600,
-          y: 58,
-          width: 22,
-          height: 538,
-          indicatorY: 392,
-          cyanDuration: 2.6,
-          amberDuration: 1.3,
-          redDuration: 2.2,
-          phaseOffset: 0,
-          label: 'GATE-A',
-        }),
-        new FR.PhaseBarrier({
-          x: 880,
-          y: 58,
-          width: 22,
-          height: 538,
-          indicatorY: 392,
-          cyanDuration: 2.6,
-          amberDuration: 1.3,
-          redDuration: 2.2,
-          phaseOffset: 3.0,
-          label: 'GATE-B',
-        }),
-      ];
+      const staticPlatforms = design.platforms.map((cfg) => new FR.Platform(cfg));
+      this.platforms = [...staticPlatforms, ...this.conveyors];
 
-      this.player = new FR.Player({ x: 95, y: 520 });
-
-      this.hazards = [
-        new FR.GlassAnodeHazard({
-          x: 690,
-          y: 596,
-          phaseOffset: 0.4,
-        }),
-        new FR.GlassAnodeHazard({
-          x: 970,
-          y: 460,
-          phaseOffset: 2.8,
-        }),
-      ];
-
-      this.exitGate = new FR.ExitGate({
-        x: 300,
-        y: 295,
-      });
+      this.barriers = design.barriers.map((cfg) => new FR.PhaseBarrier(cfg));
+      this.hazards = design.hazards.map((cfg) => new FR.GlassAnodeHazard(cfg));
+      this.exitGate = new FR.ExitGate(design.exitGate);
+      this.player = new FR.Player(design.spawn);
 
       this.completed = false;
+      this._snapCamera();
+    }
+
+    _snapCamera() {
+      const target = this.player.x + this.player.width * 0.5 - VIEWPORT_WIDTH * 0.42;
+      this.cameraX = Math.max(0, Math.min(this.worldWidth - VIEWPORT_WIDTH, target));
     }
 
     reset() {
@@ -151,9 +77,9 @@
       this.tutorial.reset();
       this.rheostatA.reset();
       this.rheostatB.reset();
-      this.conveyorA_Lift.reset();
-      this.conveyorA.reset();
-      this.conveyorB.reset();
+      for (const c of this.conveyors) {
+        c.reset();
+      }
       this.exitGate.reset();
       for (const barrier of this.barriers) {
         barrier.reset();
@@ -162,6 +88,7 @@
         hazard.reset();
       }
       this.player.reset();
+      this._snapCamera();
     }
 
     update(dt, input, audio, renderer, onChamberComplete) {
@@ -177,10 +104,9 @@
       for (const r of this.rheostats) {
         r.update(dt);
       }
-      this.conveyorA_Lift.update(dt);
-      this.conveyorA.update(dt);
-      this.conveyorB.update(dt);
-
+      for (const c of this.conveyors) {
+        c.update(dt);
+      }
       for (const barrier of this.barriers) {
         barrier.update(dt);
       }
@@ -189,16 +115,22 @@
       }
 
       if (!this.exitGate.activated) {
-        this.player.update(dt, input, this.platforms, audio, this.barriers);
+        this.player.update(dt, input, this.platforms, audio, this.barriers, this.worldWidth);
 
         for (const hazard of this.hazards) {
           if (hazard.intersectsPlayer(this.player)) {
             this.player.reset();
+            this._snapCamera();
             if (audio) audio.playRelayClick(220);
             break;
           }
         }
       }
+
+      // Smoothly track player horizontally across longer levels
+      const targetCam = this.player.x + this.player.width * 0.5 - VIEWPORT_WIDTH * 0.42;
+      const clampedCam = Math.max(0, Math.min(this.worldWidth - VIEWPORT_WIDTH, targetCam));
+      this.cameraX += (clampedCam - this.cameraX) * Math.min(1, 7.5 * dt);
 
       this.tutorial.update(this.player, input, this.completed);
 
@@ -214,7 +146,9 @@
 
     _handleRheostatPointer(input, audio, renderer) {
       if (!renderer) return;
-      const { x: lx, y: ly } = renderer.screenToLogical(input.pointerClientX, input.pointerClientY);
+      const { x: viewX, y: viewY } = renderer.screenToLogical(input.pointerClientX, input.pointerClientY);
+      const lx = viewX + this.cameraX;
+      const ly = viewY;
 
       let anyInteractiveHover = false;
       for (const r of this.rheostats) {
@@ -236,7 +170,6 @@
       if (input.wasPointerPressed()) {
         if (audio) audio.unlock();
 
-        // 1. Check + / - buttons on the currently selected rheostat
         for (const r of this.rheostats) {
           const btn = r.hitTestButton(lx, ly);
           if (btn) {
@@ -249,7 +182,6 @@
           }
         }
 
-        // 2. Check direct click on a rheostat body to select it
         for (const r of this.rheostats) {
           if (r.hitTestBody(lx, ly)) {
             for (const other of this.rheostats) {
@@ -282,25 +214,24 @@
     }
 
     render(ctx, glowQuality = 'high') {
-      this._drawConduitCable(
-        ctx,
-        this.rheostatA,
-        { x: this.rheostatA.x + 42, y: this.rheostatA.y - 20 },
-        { x: 360, y: 560 },
-        { x: 420, y: 475 },
-        { x: this.conveyorA.x + 12, y: this.conveyorA.y + 15 },
-        glowQuality
-      );
+      ctx.save();
+      ctx.translate(-Math.round(this.cameraX), 0);
 
-      this._drawConduitCable(
-        ctx,
-        this.rheostatB,
-        { x: this.rheostatB.x - 42, y: this.rheostatB.y - 22 },
-        { x: 1055, y: 340 },
-        { x: 940, y: 310 },
-        { x: this.conveyorB.right - 12, y: this.conveyorB.y + 14 },
-        glowQuality
-      );
+      for (const c of this.conveyors) {
+        const r = c.rheostat;
+        const startX = c.x >= r.x ? r.x + 42 : r.x - 42;
+        const endX = c.x >= r.x ? c.x + 12 : c.right - 12;
+        const midX = (startX + endX) * 0.5;
+        this._drawConduitCable(
+          ctx,
+          r,
+          { x: startX, y: r.y - 20 },
+          { x: midX, y: r.y - 20 },
+          { x: midX, y: c.y + 14 },
+          { x: endX, y: c.y + 14 },
+          glowQuality
+        );
+      }
 
       for (const platform of this.platforms) {
         platform.render(ctx, glowQuality);
@@ -318,6 +249,8 @@
       this.rheostatB.render(ctx, glowQuality);
       this.exitGate.render(ctx, glowQuality);
       this.player.render(ctx, glowQuality);
+
+      ctx.restore();
     }
 
     _drawConduitCable(ctx, rheostat, start, cp1, cp2, end, glowQuality) {
@@ -326,19 +259,19 @@
 
       ctx.save();
       ctx.strokeStyle = '#232830';
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 6;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
       ctx.stroke();
 
-      ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.22 + power * 0.75})`;
+      ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.2 + power * 0.7})`;
       if (glowQuality !== 'low' && power > 0.1) {
         ctx.shadowColor = rheostat.theme.hex;
-        ctx.shadowBlur = 4 + power * 10;
+        ctx.shadowBlur = 4 + power * 8;
       }
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
     }

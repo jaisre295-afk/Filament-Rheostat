@@ -50,7 +50,7 @@
       this._currentSurfaceVx = 0;
     }
 
-  update(dt, input, platforms, audio, barriers = []) {
+  update(dt, input, platforms, audio, barriers = [], worldWidth = 1280) {
       const moveLeft = input.isDown('KeyA') || input.isDown('ArrowLeft');
       const moveRight = input.isDown('KeyD') || input.isDown('ArrowRight');
       const jumpHeld =
@@ -129,12 +129,12 @@
     this.x += moveDx;
     this._resolveHorizontalCollisions(colliders, moveDx);
 
-    // Clamp to logical stage bounds
+    // Clamp to world stage bounds
     if (this.x < 16) {
       this.x = 16;
       this.vx = 0;
-    } else if (this.x + this.width > 1264) {
-      this.x = 1264 - this.width;
+    } else if (this.x + this.width > worldWidth - 16) {
+      this.x = worldWidth - 16 - this.width;
       this.vx = 0;
     }
 
