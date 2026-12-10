@@ -128,7 +128,7 @@
       ctx.save();
       ctx.translate(this.x, this.y);
 
-      // Volumetric aura around the rheostat coil
+      // Volumetric aura & bench reflection around the rheostat coil
       if (glowQuality !== 'low' && power > 0.05) {
         const haloRadius = (glowQuality === 'high' ? 88 : 60) * (0.55 + power * 0.65);
         const halo = ctx.createRadialGradient(0, -26, 4, 0, -26, haloRadius);
@@ -138,6 +138,14 @@
         ctx.fillStyle = halo;
         ctx.beginPath();
         ctx.arc(0, -26, haloRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        const floorPool = ctx.createRadialGradient(0, 2, 4, 0, 2, 62);
+        floorPool.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, ${0.18 * glowAlpha})`);
+        floorPool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = floorPool;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 62, 10, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 

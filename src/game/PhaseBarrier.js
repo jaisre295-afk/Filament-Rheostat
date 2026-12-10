@@ -265,7 +265,20 @@
       }
       ctx.restore();
 
-      // Ceiling & floor emitter caps
+      // Ceiling & floor emitter caps + reflected light pools
+      if (glowQuality !== 'low') {
+        const poolAlpha = this.isSolid ? 0.28 : isAmber ? 0.16 * flicker : 0.06;
+        for (const py of [beamTop, beamBottom]) {
+          const pool = ctx.createRadialGradient(centerX, py, 2, centerX, py, 44);
+          pool.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${poolAlpha})`);
+          pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = pool;
+          ctx.beginPath();
+          ctx.ellipse(centerX, py, 44, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       this._drawEmitterCap(ctx, this.x - 3, this.y, this.width + 6, 11, colorStr);
       this._drawEmitterCap(ctx, this.x - 3, this.bottom - 11, this.width + 6, 11, colorStr);
 

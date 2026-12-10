@@ -121,7 +121,7 @@
       this._drawLabBackdrop(ctx, timeSeconds, env, glowQuality, camX);
       this._drawIndustrialBench(ctx, env);
 
-      // Near-background vacuum tube machinery (0.65x parallax)
+      // Near-background vacuum tube machinery (0.65x parallax) + floor reflections
       const nearOffset = -(camX * 0.65);
       ctx.save();
       ctx.translate(nearOffset, 0);
@@ -129,6 +129,16 @@
         const screenX = tube.x + nearOffset;
         if (screenX > -160 && screenX < LOGICAL_WIDTH + 160) {
           this._drawVacuumTube(ctx, tube, timeSeconds, glowQuality, env);
+          if (glowQuality !== 'low') {
+            const [ar, ag, ab] = env.accentRgb;
+            const refl = ctx.createRadialGradient(tube.x, 588, 4, tube.x, 588, 68 * tube.scale);
+            refl.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.14)`);
+            refl.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = refl;
+            ctx.beginPath();
+            ctx.ellipse(tube.x, 588, 68 * tube.scale, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
       ctx.restore();
@@ -139,6 +149,7 @@
         this._drawChamberStageStub(ctx, timeSeconds, activeChamber, glowQuality);
       }
 
+      this._drawAmbientFog(ctx, timeSeconds, env, camX, glowQuality);
       this._drawDustMotes(ctx, env);
       ctx.restore();
     }
@@ -505,6 +516,32 @@
       ctx.beginPath();
       ctx.arc(640, 540, 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    _drawAmbientFog(ctx, time, env, camX, glowQuality) {
+      if (glowQuality === 'low') return;
+      const [ar, ag, ab] = env.accentRgb;
+
+      ctx.save();
+      const fogGrad = ctx.createLinearGradient(0, 520, 0, LOGICAL_HEIGHT);
+      fogGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      fogGrad.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.035)`);
+      fogGrad.addColorStop(1, 'rgba(5, 7, 10, 0.22)');
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, 520, LOGICAL_WIDTH, LOGICAL_HEIGHT - 520);
+
+      // Subtle drifting volumetric mist pockets
+      const mistShift = (camX * 0.5 + time * 14) % 480;
+      for (let mx = -mistShift; mx < LOGICAL_WIDTH + 480; mx += 480) {
+        const mist = ctx.createRadialGradient(mx + 180, 625, 10, mx + 180, 625, 180);
+        mist.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.045)`);
+        mist.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = mist;
+        ctx.beginPath();
+        ctx.ellipse(mx + 180, 625, 180, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
