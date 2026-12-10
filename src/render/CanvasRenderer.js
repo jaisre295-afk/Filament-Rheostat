@@ -225,12 +225,40 @@
           ctx.fillRect(cx + 165, 177 + b * 10, Math.max(8, barW), 4);
         }
 
-        // Blinking ceiling warning beacon LED
+        // Blinking ceiling warning beacon LED + occasional junction micro-spark
         const blink = Math.sin(time * 3.5 + cx * 0.02) > 0.25;
         ctx.fillStyle = blink ? `rgba(${ar}, ${ag}, ${ab}, 0.65)` : 'rgba(50, 55, 65, 0.4)';
         ctx.beginPath();
         ctx.arc(cx + 210, 65, 3.2, 0, Math.PI * 2);
         ctx.fill();
+
+        // Subtle rotating background exhaust gear mounted beside diagnostic panel
+        ctx.save();
+        ctx.translate(cx + 95, 192);
+        ctx.rotate(time * 0.65 + cx * 0.01);
+        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.14)`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        for (let s = 0; s < 3; s++) {
+          const a = (s * Math.PI) / 3;
+          ctx.moveTo(Math.cos(a) * -18, Math.sin(a) * -18);
+          ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Brief periodic electrical spark at cable junction
+        const sparkWindow = (time * 1.3 + cx * 0.007) % 3.2;
+        if (sparkWindow < 0.14) {
+          ctx.strokeStyle = `rgba(${Math.min(255, ar + 80)}, ${Math.min(255, ag + 80)}, ${Math.min(255, ab + 80)}, 0.7)`;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cx, 62);
+          ctx.lineTo(cx + 5, 69);
+          ctx.lineTo(cx - 2, 74);
+          ctx.stroke();
+        }
       }
 
       // Chamber-specific architectural motif (0.35x parallax)
@@ -261,6 +289,11 @@
             ctx.moveTo(80, y);
             ctx.lineTo(1800, y);
             ctx.stroke();
+
+            // Travelling copper energy pulse along each busbar
+            const pulseX = 80 + ((time * 160 + y * 2) % 1720);
+            ctx.fillStyle = strokeMid;
+            ctx.fillRect(pulseX, y - 2, 36, 4);
           }
           ctx.fillStyle = strokeSoft;
           for (let x = 220; x <= 1660; x += 210) {
@@ -281,6 +314,14 @@
               else ctx.lineTo(x, y);
             }
             ctx.stroke();
+
+            // Live phosphor scan dot
+            const scanX = ox + 15 + ((time * 95) % 330);
+            const scanY = 195 + Math.sin((scanX - ox) * 0.04 + time * 2.5) * 38;
+            ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, 0.55)`;
+            ctx.beginPath();
+            ctx.arc(scanX, scanY, 3.5, 0, Math.PI * 2);
+            ctx.fill();
           }
           break;
         }
@@ -293,29 +334,50 @@
             ctx.lineTo(x, 420);
             ctx.stroke();
           }
+          // Rising thermal convection shimmer lines
+          ctx.strokeStyle = strokeMid;
+          for (let x = 302; x <= 1598; x += 88) {
+            const riseY = 410 - ((time * 55 + x) % 310);
+            ctx.beginPath();
+            ctx.moveTo(x, riseY);
+            ctx.lineTo(x, riseY - 26);
+            ctx.stroke();
+          }
           break;
         }
         case 'rectifiers': {
-          ctx.strokeStyle = strokeSoft;
-          ctx.lineWidth = 2;
-          for (const cx of [380, 640, 900, 1280, 1540]) {
+          const doms = [380, 640, 900, 1280, 1540];
+          for (let i = 0; i < doms.length; i++) {
+            const cx = doms[i];
+            const arc = 0.5 + 0.5 * Math.sin(time * 3.8 + i * 1.3);
+            ctx.strokeStyle = strokeSoft;
+            ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(cx, 200, 44, Math.PI, 0);
             ctx.lineTo(cx + 44, 280);
             ctx.lineTo(cx - 44, 280);
             ctx.closePath();
             ctx.stroke();
+
+            // Pulsing mercury-vapor arc inside rectifier dome
+            ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${0.05 + arc * 0.14})`;
+            ctx.beginPath();
+            ctx.arc(cx, 215, 22, 0, Math.PI * 2);
+            ctx.fill();
           }
           break;
         }
         case 'induction': {
-          ctx.strokeStyle = strokeMid;
           ctx.lineWidth = 2.5;
+          const activeRing = Math.floor((time * 4) % 7);
           for (const cx of [640, 1280]) {
+            let idx = 0;
             for (let y = 130; y <= 290; y += 26) {
+              ctx.strokeStyle = idx === activeRing ? `rgba(${ar}, ${ag}, ${ab}, 0.36)` : strokeSoft;
               ctx.beginPath();
               ctx.ellipse(cx, y, 150, 14, 0, 0, Math.PI * 2);
               ctx.stroke();
+              idx++;
             }
           }
           break;
@@ -331,6 +393,14 @@
             ctx.lineTo(x, 320);
           }
           ctx.stroke();
+
+          // Horizontal field-scan beam
+          const scanY = 80 + ((time * 48) % 240);
+          ctx.strokeStyle = strokeMid;
+          ctx.beginPath();
+          ctx.moveTo(160, scanY);
+          ctx.lineTo(1800, scanY);
+          ctx.stroke();
           break;
         }
         case 'harmonics': {
@@ -343,6 +413,12 @@
               ctx.arc(cx, 220, r + pulse * 0.4, 0, Math.PI * 2);
               ctx.stroke();
             }
+            // Orbiting harmonic phase node
+            const a = time * 1.1;
+            ctx.fillStyle = strokeMid;
+            ctx.beginPath();
+            ctx.arc(cx + Math.cos(a) * 110, 220 + Math.sin(a) * 110, 4, 0, Math.PI * 2);
+            ctx.fill();
           }
           break;
         }
@@ -355,15 +431,23 @@
             ctx.stroke();
             ctx.strokeRect(cx - 260, 120, 22, 200);
             ctx.strokeRect(cx + 238, 120, 22, 200);
+
+            // Oscillating vacuum fluid columns
+            const levelL = 80 + Math.sin(time * 1.5) * 35;
+            const levelR = 80 - Math.sin(time * 1.5) * 35;
+            ctx.fillStyle = strokeMid;
+            ctx.fillRect(cx - 257, 320 - levelL, 16, levelL);
+            ctx.fillRect(cx + 241, 320 - levelR, 16, levelR);
           }
           break;
         }
         case 'transformer': {
-          ctx.strokeStyle = strokeMid;
+          const activeStep = Math.floor((time * 2.5) % 4);
           ctx.lineWidth = 2;
           for (const cx of [640, 1280]) {
             for (let i = 0; i < 4; i++) {
               const w = 280 - i * 48;
+              ctx.strokeStyle = i === activeStep ? `rgba(${ar}, ${ag}, ${ab}, 0.38)` : strokeSoft;
               ctx.strokeRect(cx - w * 0.5, 110 + i * 36, w, 28);
             }
           }
@@ -487,6 +571,13 @@
       }
       ctx.stroke();
       ctx.restore();
+
+      // Rising thermionic energy pulse inside the vacuum tube
+      const ionY = 66 - ((time * 38 + tube.phase * 25) % 94);
+      ctx.fillStyle = `rgba(${Math.min(255, ar + 80)}, ${Math.min(255, ag + 80)}, ${Math.min(255, ab + 80)}, 0.72)`;
+      ctx.beginPath();
+      ctx.arc(0, ionY, 2.8, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.lineWidth = 3;
