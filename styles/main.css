@@ -460,6 +460,10 @@ body {
   width: min(860px, 100%);
 }
 
+.modal-card--gallery {
+  width: min(980px, 100%);
+}
+
 .modal-header {
   display: flex;
   align-items: flex-start;
@@ -732,10 +736,40 @@ kbd {
   grid-template-columns: 0.8fr 0.9fr 1.5fr;
 }
 
-/* Suit Bay / Skins Modal */
+/* Suit Bay / Skins Gallery */
+.skins-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skin-filter-btn {
+  padding: 6px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--metal-border);
+  background: rgba(15, 18, 23, 0.8);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.skin-filter-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--brass-bright);
+}
+
+.skin-filter-btn.is-active {
+  color: var(--tungsten-core);
+  border-color: var(--tungsten-amber);
+  background: rgba(255, 157, 46, 0.14);
+}
+
 .skins-layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 270px 1fr;
   gap: 20px;
   align-items: start;
 }
@@ -754,7 +788,7 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 150px;
+  height: 205px;
   border-radius: 6px;
   background: radial-gradient(circle at 50% 45%, #1d222a 0%, #0b0d11 85%);
   border: 1px solid rgba(184, 145, 80, 0.25);
@@ -800,15 +834,15 @@ kbd {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 12px;
   border-radius: 8px;
   border: 1px solid var(--metal-border);
   background: linear-gradient(170deg, rgba(30, 35, 43, 0.9) 0%, rgba(15, 18, 22, 0.95) 100%);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  transition: border-color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
 }
 
 .skin-card:hover {
@@ -818,7 +852,18 @@ kbd {
 
 .skin-card.is-selected {
   border-color: var(--tungsten-amber);
-  box-shadow: 0 0 18px rgba(255, 157, 46, 0.2);
+  box-shadow: 0 0 20px rgba(255, 157, 46, 0.25);
+  transform: scale(1.02);
+}
+
+.skin-card__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 45%, #1c2028 0%, #0b0d11 90%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .skin-card.is-locked {

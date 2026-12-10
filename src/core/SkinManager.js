@@ -5,7 +5,7 @@
     {
       id: 'classic',
       name: 'Classic Lab Scientist',
-      rarity: 'STANDARD',
+      rarity: 'COMMON',
       subtitle: 'Standard Issue',
       requiredCompleted: 0,
       requiredStars: 0,
@@ -26,7 +26,7 @@
     {
       id: 'cobalt',
       name: 'Cyber Engineer',
-      rarity: 'STANDARD',
+      rarity: 'COMMON',
       subtitle: '1 Chamber Cleared',
       requiredCompleted: 1,
       requiredStars: 0,
@@ -47,7 +47,7 @@
     {
       id: 'neon',
       name: 'Neon Tech Suit',
-      rarity: 'UNCOMMON',
+      rarity: 'COMMON',
       subtitle: '2 Chambers Cleared',
       requiredCompleted: 2,
       requiredStars: 0,
@@ -68,7 +68,7 @@
     {
       id: 'copper',
       name: 'Thermionic Hazmat',
-      rarity: 'UNCOMMON',
+      rarity: 'RARE',
       subtitle: '3 Chambers Cleared',
       requiredCompleted: 3,
       requiredStars: 0,
@@ -89,7 +89,7 @@
     {
       id: 'arctic',
       name: 'Arctic Research Suit',
-      rarity: 'UNCOMMON',
+      rarity: 'RARE',
       subtitle: '4 Chambers Cleared',
       requiredCompleted: 4,
       requiredStars: 0,

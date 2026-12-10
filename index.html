@@ -123,9 +123,9 @@
       </div>
     </section>
 
-    <!-- Suit Bay / Scientist Skins Overlay -->
+    <!-- Suit Bay / Scientist Skins Gallery -->
     <section id="skins-modal" class="overlay overlay--modal" aria-label="Suit Bay" hidden>
-      <div class="lab-panel modal-card modal-card--wide">
+      <div class="lab-panel modal-card modal-card--gallery">
         <div class="rivet rivet--tl"></div>
         <div class="rivet rivet--tr"></div>
         <div class="rivet rivet--bl"></div>
@@ -133,22 +133,30 @@
 
         <header class="modal-header">
           <div>
-            <div class="mono modal-kicker">THERMIONIC LOCKER // COSMETIC SUITS</div>
-            <h2 class="modal-title">SUIT BAY</h2>
+            <div class="mono modal-kicker">THERMIONIC LOCKER // COSMETIC SUIT GALLERY</div>
+            <h2 class="modal-title">SUIT BAY <span id="skins-unlocked-count" class="mono accent-amber">1/14 UNLOCKED</span></h2>
           </div>
           <button id="btn-close-skins" class="icon-btn mono" type="button" aria-label="Close Suit Bay">
             ESC · CLOSE
           </button>
         </header>
 
+        <div id="skins-filter-bar" class="skins-filter-bar mono" role="tablist" aria-label="Filter by Rarity">
+          <button class="skin-filter-btn is-active" data-rarity="ALL" type="button">ALL</button>
+          <button class="skin-filter-btn" data-rarity="COMMON" type="button">COMMON</button>
+          <button class="skin-filter-btn" data-rarity="RARE" type="button">RARE</button>
+          <button class="skin-filter-btn" data-rarity="EPIC" type="button">EPIC</button>
+          <button class="skin-filter-btn" data-rarity="LEGENDARY" type="button">LEGENDARY</button>
+        </div>
+
         <div class="skins-layout">
           <div class="skin-preview-panel">
             <div class="skin-preview-stage">
-              <canvas id="skin-preview-canvas" width="140" height="140" aria-label="Scientist Suit Preview"></canvas>
+              <canvas id="skin-preview-canvas" width="200" height="200" aria-label="Scientist Suit Preview"></canvas>
             </div>
             <div class="skin-preview-info">
-              <div id="skin-preview-subtitle" class="mono modal-kicker">STANDARD ISSUE</div>
-              <h3 id="skin-preview-name" class="skin-preview-title">Series IV Lab Coat</h3>
+              <div id="skin-preview-subtitle" class="mono modal-kicker">COMMON · STANDARD ISSUE</div>
+              <h3 id="skin-preview-name" class="skin-preview-title">Classic Lab Scientist</h3>
               <p id="skin-preview-desc" class="skin-preview-desc"></p>
               <div id="skin-preview-req" class="mono skin-preview-req"></div>
             </div>

@@ -25,6 +25,8 @@
       btnCloseChambers: document.getElementById('btn-close-chambers'),
 
       skinsModal: document.getElementById('skins-modal'),
+      skinsUnlockedCount: document.getElementById('skins-unlocked-count'),
+      skinsFilterBar: document.getElementById('skins-filter-bar'),
       skinsGrid: document.getElementById('skins-grid'),
       btnCloseSkins: document.getElementById('btn-close-skins'),
       skinPreviewCanvas: document.getElementById('skin-preview-canvas'),
@@ -85,6 +87,8 @@
     this._activeParTime = 28;
     this._unlockedSkinId = null;
     this._previewSkinId = this._game.skins.getEquippedSkin().id;
+    this._skinFilter = 'ALL';
+    this._skinPreviewRaf = null;
 
     this._bindEvents();
     this._updateMenuSkinBadge();
@@ -147,12 +151,27 @@
       this._previewSkinId = this._game.skins.getEquippedSkin().id;
       this._renderSkinsModal();
       this._els.skinsModal.hidden = false;
+      this._startSkinPreviewLoop();
     });
 
     this._els.btnCloseSkins.addEventListener('click', () => {
       unlockAndClick(520);
+      this._stopSkinPreviewLoop();
       this._els.skinsModal.hidden = true;
     });
+
+    if (this._els.skinsFilterBar) {
+      this._els.skinsFilterBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.skin-filter-btn');
+        if (!btn) return;
+        unlockAndClick(600);
+        this._skinFilter = btn.dataset.rarity || 'ALL';
+        this._els.skinsFilterBar.querySelectorAll('.skin-filter-btn').forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+        });
+        this._renderSkinsModal();
+      });
+    }
 
     this._els.btnEquipSkin.addEventListener('click', () => {
       if (this._game.skins.equip(this._previewSkinId)) {
@@ -267,6 +286,7 @@
         this._els.chambersModal.hidden = true;
       } else if (!this._els.skinsModal.hidden) {
         unlockAndClick(520);
+        this._stopSkinPreviewLoop();
         this._els.skinsModal.hidden = true;
       } else if (!this._els.chamberHud.hidden) {
         unlockAndClick(520);
@@ -450,11 +470,21 @@
   }
 
   _renderSkinsModal() {
-    const skins = this._game.skins.getSkins();
-    const previewSkin = skins.find((s) => s.id === this._previewSkinId) || skins[0];
+    const allSkins = this._game.skins.getSkins();
+    const unlockedTotal = allSkins.filter((s) => s.unlocked).length;
+    if (this._els.skinsUnlockedCount) {
+      this._els.skinsUnlockedCount.textContent = `${unlockedTotal}/${allSkins.length} UNLOCKED`;
+    }
+
+    const filteredSkins =
+      this._skinFilter === 'ALL'
+        ? allSkins
+        : allSkins.filter((s) => s.rarity === this._skinFilter);
+
+    const previewSkin = allSkins.find((s) => s.id === this._previewSkinId) || allSkins[0];
 
     this._els.skinsGrid.innerHTML = '';
-    for (const skin of skins) {
+    for (const skin of filteredSkins) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'skin-card';
@@ -468,7 +498,7 @@
           ? 'UNLOCKED'
           : `LOCKED · ${skin.progressText}`;
 
-      const rarityClass = `skin-card__rarity--${(skin.rarity || 'standard').toLowerCase()}`;
+      const rarityClass = `skin-card__rarity--${(skin.rarity || 'common').toLowerCase()}`;
 
       card.innerHTML = `
         <div class="skin-card__swatch">
@@ -477,9 +507,22 @@
           <span class="skin-swatch-dot" style="background: ${skin.palette.filament}"></span>
           <span class="skin-card__rarity ${rarityClass} mono" style="margin-left: auto;">${skin.rarity}</span>
         </div>
+        <div class="skin-card__thumb">
+          <canvas width="72" height="72" aria-hidden="true"></canvas>
+        </div>
         <div class="skin-card__name">${skin.name}</div>
         <div class="skin-card__status mono">${statusText}</div>
       `;
+
+      const thumbCanvas = card.querySelector('canvas');
+      if (thumbCanvas) {
+        const tCtx = thumbCanvas.getContext('2d');
+        tCtx.save();
+        tCtx.translate(36, 39);
+        tCtx.scale(1.15, 1.15);
+        FR.Player.drawScientist(tCtx, skin.palette, 0, 'low');
+        tCtx.restore();
+      }
 
       card.addEventListener('click', () => {
         this._game.audio.unlock();
@@ -510,31 +553,60 @@
       this._els.btnEquipSkin.querySelector('.lab-btn__label').textContent = 'LOCKED';
     }
 
-    this._drawSkinPreview(previewSkin);
+    this._drawSkinPreview(previewSkin, 0);
   }
 
-  _drawSkinPreview(skin) {
+  _startSkinPreviewLoop() {
+    this._stopSkinPreviewLoop();
+    const tick = (now) => {
+      if (this._els.skinsModal.hidden) return;
+      const skins = this._game.skins.getSkins();
+      const previewSkin = skins.find((s) => s.id === this._previewSkinId) || skins[0];
+      this._drawSkinPreview(previewSkin, now * 0.001);
+      this._skinPreviewRaf = requestAnimationFrame(tick);
+    };
+    this._skinPreviewRaf = requestAnimationFrame(tick);
+  }
+
+  _stopSkinPreviewLoop() {
+    if (this._skinPreviewRaf) {
+      cancelAnimationFrame(this._skinPreviewRaf);
+      this._skinPreviewRaf = null;
+    }
+  }
+
+  _drawSkinPreview(skin, timeSec = 0) {
     const canvas = this._els.skinPreviewCanvas;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle radial spotlight & metallic pedestal under the scientist preview
-    const halo = ctx.createRadialGradient(70, 66, 8, 70, 66, 62);
-    halo.addColorStop(0, `${skin.palette.filamentGlow}33`);
+    const cx = canvas.width * 0.5;
+    const cy = canvas.height * 0.5;
+    const pulse = 0.8 + 0.2 * Math.sin(timeSec * 3.2);
+    const bobY = Math.sin(timeSec * 2.4) * 2.2;
+
+    // Spotlight radial aura
+    const halo = ctx.createRadialGradient(cx, cy - 6, 10, cx, cy - 6, 86);
+    halo.addColorStop(0, `${skin.palette.filamentGlow}44`);
+    halo.addColorStop(0.6, `${skin.palette.visor}18`);
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Metallic laboratory pedestal
     ctx.fillStyle = '#1b2028';
-    ctx.strokeStyle = '#8d6e3f';
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(34, 122, 72, 10);
-    ctx.strokeRect(34, 122, 72, 10);
+    ctx.strokeStyle = skin.palette.helmetTrim;
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(cx - 46, 166, 92, 12);
+    ctx.strokeRect(cx - 46, 166, 92, 12);
+
+    ctx.fillStyle = `${skin.palette.visor}${Math.round(90 * pulse).toString(16).padStart(2, '0')}`;
+    ctx.fillRect(cx - 38, 164, 76, 2);
 
     ctx.save();
-    ctx.translate(canvas.width * 0.5, canvas.height * 0.5 + 4);
-    ctx.scale(2.0, 2.0);
+    ctx.translate(cx, cy + 4 + bobY);
+    ctx.scale(2.55, 2.55);
     FR.Player.drawScientist(ctx, skin.palette, 0, this._game.settings.get('glowQuality'));
     ctx.restore();
   }
