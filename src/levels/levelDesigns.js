@@ -57,6 +57,7 @@
       hazards: [
         { x: 730, y: 596, heatDuration: 3.8, overheatDuration: 1.5, coolDuration: 2.8, phaseOffset: 0.5 },
       ],
+      checkpoints: [{ x: 920, y: 455 }],
       exitGate: { x: 1335, y: 355 },
     },
 
@@ -138,6 +139,7 @@
         { x: 695, y: 596, phaseOffset: 0.4 },
         { x: 985, y: 460, phaseOffset: 2.6 },
       ],
+      checkpoints: [{ x: 920, y: 460 }],
       exitGate: { x: 1515, y: 345 },
     },
 
@@ -401,7 +403,7 @@
         { x: 1120, y: 598, phaseOffset: 2.1 },
         { x: 1510, y: 430, phaseOffset: 1.2 },
       ],
-      checkpoints: [{ x: 900, y: 470 }],
+      checkpoints: [{ x: 900, y: 470 }, { x: 1455, y: 430 }],
       exitGate: { x: 1965, y: 380 },
     },
 
@@ -506,7 +508,7 @@
         { x: 1180, y: 598, heatDuration: 2.4, overheatDuration: 1.8, coolDuration: 2.0, phaseOffset: 3.0 },
         { x: 1770, y: 380, heatDuration: 2.5, overheatDuration: 1.7, coolDuration: 2.0, phaseOffset: 0.9 },
       ],
-      checkpoints: [{ x: 1125, y: 440 }],
+      checkpoints: [{ x: 1125, y: 440 }, { x: 1720, y: 380 }],
       exitGate: { x: 2120, y: 330 },
     },
 
@@ -609,7 +611,7 @@
         { x: 1500, y: 340, phaseOffset: 2.8 },
         { x: 1750, y: 450, phaseOffset: 1.1 },
       ],
-      checkpoints: [{ x: 1690, y: 450 }],
+      checkpoints: [{ x: 780, y: 350 }, { x: 1690, y: 450 }],
       exitGate: { x: 2265, y: 350 },
     },
 
@@ -728,7 +730,7 @@
         { x: 1460, y: 598, phaseOffset: 3.2 },
         { x: 1915, y: 360, phaseOffset: 1.1 },
       ],
-      checkpoints: [{ x: 1245, y: 430 }],
+      checkpoints: [{ x: 1245, y: 430 }, { x: 1865, y: 360 }],
       exitGate: { x: 2415, y: 280 },
     },
 
@@ -851,7 +853,7 @@
         { x: 1470, y: 598, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 2.7 },
         { x: 2025, y: 385, heatDuration: 2.4, overheatDuration: 1.7, coolDuration: 1.9, phaseOffset: 0.7 },
       ],
-      checkpoints: [{ x: 1280, y: 430 }],
+      checkpoints: [{ x: 1280, y: 430 }, { x: 1975, y: 385 }],
       exitGate: { x: 2520, y: 310 },
     },
 
@@ -982,7 +984,7 @@
         { x: 1850, y: 596, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 0.8 },
         { x: 2120, y: 365, heatDuration: 2.4, overheatDuration: 1.7, coolDuration: 1.9, phaseOffset: 3.2 },
       ],
-      checkpoints: [{ x: 1370, y: 420 }],
+      checkpoints: [{ x: 840, y: 465 }, { x: 1370, y: 420 }, { x: 2065, y: 365 }],
       exitGate: { x: 2705, y: 275 },
     },
   });

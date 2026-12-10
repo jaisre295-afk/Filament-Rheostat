@@ -21,6 +21,7 @@
             bestStars: {},
             bestTimes: {},
             earnedRewards: [],
+            savedCheckpoints: {},
           };
         }
         const parsed = JSON.parse(raw);
@@ -30,6 +31,10 @@
           bestStars: parsed.bestStars && typeof parsed.bestStars === 'object' ? parsed.bestStars : {},
           bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
           earnedRewards: Array.isArray(parsed.earnedRewards) ? parsed.earnedRewards : [],
+          savedCheckpoints:
+            parsed.savedCheckpoints && typeof parsed.savedCheckpoints === 'object'
+              ? parsed.savedCheckpoints
+              : {},
         };
       } catch {
         return {
@@ -38,6 +43,7 @@
           bestStars: {},
           bestTimes: {},
           earnedRewards: [],
+          savedCheckpoints: {},
         };
       }
     }
@@ -74,6 +80,20 @@
 
     getEarnedRewards() {
       return [...this._progress.earnedRewards];
+    }
+
+    getSavedCheckpoint(chamberId) {
+      const idx = this._progress.savedCheckpoints[chamberId];
+      return typeof idx === 'number' ? idx : -1;
+    }
+
+    setSavedCheckpoint(chamberId, cpIndex) {
+      if (cpIndex < 0) {
+        delete this._progress.savedCheckpoints[chamberId];
+      } else {
+        this._progress.savedCheckpoints[chamberId] = cpIndex;
+      }
+      this._saveProgress();
     }
 
     loadChamber(id) {
@@ -140,6 +160,7 @@
         nextChamberUnlocked = true;
       }
 
+      delete this._progress.savedCheckpoints[id];
       this._saveProgress();
 
       return {

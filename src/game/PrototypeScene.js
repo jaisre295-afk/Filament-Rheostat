@@ -7,9 +7,10 @@
    * conveyor belts, laser barriers, glass anode hazards, and the exit gate.
    */
   class PrototypeScene {
-    constructor(chamberId = 1, skin = null) {
+    constructor(chamberId = 1, skin = null, savedCheckpointIndex = -1, onCheckpointSave = null) {
       this.chamberId = chamberId;
       this.tutorial = new FR.TutorialSystem(chamberId);
+      this._onCheckpointSave = onCheckpointSave;
 
       const design = (FR.LEVEL_DESIGNS && FR.LEVEL_DESIGNS[chamberId]) || FR.LEVEL_DESIGNS[1];
       this.worldWidth = design.width || VIEWPORT_WIDTH;
@@ -70,12 +71,25 @@
       this._failureTimer = 0;
       this._failureDuration = 0.58;
       this._failureReason = '';
+
+      if (savedCheckpointIndex >= 0 && this.checkpoints[savedCheckpointIndex]) {
+        this.checkpoints[savedCheckpointIndex].activate(this.player, null, true);
+        this.player.reset();
+      }
+
       this._snapCamera();
     }
 
     _snapCamera() {
       const target = this.player.x + this.player.width * 0.5 - VIEWPORT_WIDTH * 0.42;
       this.cameraX = Math.max(0, Math.min(this.worldWidth - VIEWPORT_WIDTH, target));
+    }
+
+    _respawnAtCheckpoint() {
+      this._failureTimer = 0;
+      this._failureReason = '';
+      this.player.reset();
+      this._snapCamera();
     }
 
     reset() {
@@ -98,6 +112,9 @@
       for (const cp of this.checkpoints) {
         cp.reset();
       }
+      if (this._onCheckpointSave) {
+        this._onCheckpointSave(-1);
+      }
       this.player.resetToInitialSpawn();
       this._snapCamera();
     }
@@ -108,7 +125,7 @@
       if (this._failureTimer > 0) {
         this._failureTimer -= dt;
         if (this._failureTimer <= 0) {
-          this.reset();
+          this._respawnAtCheckpoint();
         }
         return;
       }
@@ -142,8 +159,12 @@
       if (!this.exitGate.activated) {
         this.player.update(dt, input, this.platforms, audio, this.barriers, this.worldWidth);
 
-        for (const cp of this.checkpoints) {
-          cp.update(dt, this.player, audio);
+        for (let i = 0; i < this.checkpoints.length; i++) {
+          if (this.checkpoints[i].update(dt, this.player, audio)) {
+            if (this._onCheckpointSave) {
+              this._onCheckpointSave(i);
+            }
+          }
         }
 
         for (const barrier of this.barriers) {
@@ -332,12 +353,17 @@
       ctx.stroke();
 
       // Fault banner above player
+      const hasCheckpoint = this.checkpoints.some((cp) => cp.active);
+      const bannerText = hasCheckpoint
+        ? `${this._failureReason} · RESPAWNING AT CHECKPOINT`
+        : `${this._failureReason} · RESTARTING`;
+      const bannerW = hasCheckpoint ? 270 : 210;
       const bannerY = Math.max(78, this.player.y - 24);
       ctx.fillStyle = 'rgba(18, 12, 14, 0.92)';
       ctx.strokeStyle = '#ff5a4f';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(px - 105, bannerY - 12, 210, 22, 4);
+      ctx.roundRect(px - bannerW * 0.5, bannerY - 12, bannerW, 22, 4);
       ctx.fill();
       ctx.stroke();
 
@@ -345,7 +371,7 @@
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${this._failureReason} · RESTARTING`, px, bannerY - 1);
+      ctx.fillText(bannerText, px, bannerY - 1);
       ctx.restore();
     }
 

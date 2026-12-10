@@ -95,6 +95,11 @@
     osc.start(now);
     osc.stop(now + 0.055);
   }
+
+  playCheckpointChime() {
+    this.playRelayClick(740);
+    setTimeout(() => this.playRelayClick(1040), 75);
+  }
 }
 
   FR.AudioManager = AudioManager;

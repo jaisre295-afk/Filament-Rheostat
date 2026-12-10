@@ -1,8 +1,8 @@
 (function (FR) {
   /**
-   * Diegetic thermionic checkpoint pylon placed on mid-chamber platforms.
-   * Activates when the scientist passes through, updating respawn position
-   * without resetting rheostat/chamber progress.
+   * Diegetic thermionic checkpoint pylon placed at balanced intervals.
+   * Activates when the scientist passes through, saving their respawn position
+   * with clear visual and audio feedback.
    */
   class Checkpoint {
     constructor({ x, y }) {
@@ -16,11 +16,15 @@
 
       this.active = false;
       this._pulsePhase = 0;
+      this._activateBannerTimer = 0;
+      this._ringProgress = 1;
     }
 
     reset() {
       this.active = false;
       this._pulsePhase = 0;
+      this._activateBannerTimer = 0;
+      this._ringProgress = 1;
     }
 
     intersectsPlayer(player) {
@@ -32,12 +36,31 @@
       );
     }
 
+    activate(player, audio, silent = false) {
+      this.active = true;
+      player.setSpawn(this.centerX - player.width * 0.5, this.baseY - player.height - 2);
+      if (!silent) {
+        this._activateBannerTimer = 1.4;
+        this._ringProgress = 0;
+        if (audio && typeof audio.playCheckpointChime === 'function') {
+          audio.playCheckpointChime();
+        } else if (audio) {
+          audio.playRelayClick(920);
+        }
+      }
+    }
+
     update(dt, player, audio) {
       this._pulsePhase += dt * (this.active ? 5 : 2);
+      if (this._activateBannerTimer > 0) {
+        this._activateBannerTimer = Math.max(0, this._activateBannerTimer - dt);
+      }
+      if (this._ringProgress < 1) {
+        this._ringProgress = Math.min(1, this._ringProgress + dt * 2.2);
+      }
+
       if (!this.active && this.intersectsPlayer(player)) {
-        this.active = true;
-        player.setSpawn(this.centerX - player.width * 0.5, this.baseY - player.height - 2);
-        if (audio) audio.playRelayClick(820);
+        this.activate(player, audio, false);
         return true;
       }
       return false;
@@ -64,6 +87,16 @@
         ctx.beginPath();
         ctx.arc(this.centerX, this.y + 14, 44, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Expanding activation pulse ring
+      if (this._ringProgress < 1) {
+        const r = 10 + this._ringProgress * 46;
+        ctx.strokeStyle = `rgba(91, 200, 248, ${1 - this._ringProgress})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(this.centerX, this.y + 12, r, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       // Base socket
@@ -96,6 +129,15 @@
       ctx.font = '700 8px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(this.active ? 'SAVED' : 'CP', this.centerX, this.y - 2);
+
+      // Floating activation toast
+      if (this._activateBannerTimer > 0) {
+        const alpha = Math.min(1, this._activateBannerTimer * 1.5);
+        const floatY = this.y - 20 - (1 - alpha) * 10;
+        ctx.fillStyle = `rgba(91, 200, 248, ${alpha})`;
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText('CHECKPOINT SAVED', this.centerX, floatY);
+      }
 
       ctx.restore();
     }
