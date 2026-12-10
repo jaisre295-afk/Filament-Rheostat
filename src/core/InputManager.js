@@ -57,6 +57,7 @@
 
     _handlePointerDown(event) {
       if (event.button !== 0) return;
+      if (event.target && event.target.id !== 'game-canvas') return;
       this.pointerClientX = event.clientX;
       this.pointerClientY = event.clientY;
       this.isPointerDown = true;

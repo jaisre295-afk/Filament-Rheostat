@@ -142,6 +142,11 @@
   }
 
   showMainMenu() {
+    this._clearTransitionTimers();
+    if (this._els.transitionCurtain) {
+      this._els.transitionCurtain.classList.remove('is-visible');
+      this._els.transitionCurtain.hidden = true;
+    }
     this._els.loadingScreen.classList.remove('is-active');
     this._els.mainMenu.hidden = false;
     this._els.chamberHud.hidden = true;
@@ -566,6 +571,9 @@
 
   _showCompletionModal(chamber, rewardSummary = {}) {
     this._hideMissionBriefing();
+    if (this._els.hudTutorial) {
+      this._els.hudTutorial.hidden = true;
+    }
     if (this._els.hudMissionPill && chamber.mission) {
       this._els.hudMissionPill.classList.add('is-complete');
       this._els.hudMissionObjective.textContent = `✓ ${chamber.mission.title} — COMPLETE`;
