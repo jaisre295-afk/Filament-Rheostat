@@ -623,7 +623,7 @@
       rheostatB: { x: 1315, y: 430, initialResistance: 45, maxSpeed: 280 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'HARMONIC BASE' },
-        { x: 870, y: 440, width: 180, height: 30, label: 'NODE DECK' },
+        { x: 870, y: 440, width: 230, height: 30, label: 'NODE DECK' },
         { x: 1210, y: 430, width: 220, height: 34, label: 'TUNING BENCH' },
         { x: 1830, y: 360, width: 170, height: 30, label: 'ARC DECK' },
         { x: 2300, y: 280, width: 200, height: 34, label: 'RESONANCE EXIT' },
@@ -747,6 +747,7 @@
         { x: 1940, y: 385, width: 170, height: 30, label: 'VACUUM POD 2' },
         { x: 2410, y: 310, width: 190, height: 34, label: 'CONTAINMENT EXIT' },
         { x: 480, y: 598, width: 450, height: 34, label: 'SAFETY DECK A' },
+        { x: 1140, y: 515, width: 100, height: 24, label: 'RECOVERY STEP' },
         { x: 1245, y: 598, width: 520, height: 34, label: 'SAFETY DECK B' },
       ],
       conveyors: [
@@ -868,6 +869,7 @@
         { x: 810, y: 465, width: 170, height: 30, label: 'CORE BRIDGE' },
         { x: 1335, y: 420, width: 220, height: 34, label: 'TRANSFORMER HUB' },
         { x: 2030, y: 365, width: 180, height: 30, label: 'FINAL STEP' },
+        { x: 1920, y: 485, width: 95, height: 24, label: 'RECOVERY STEP' },
         { x: 2570, y: 275, width: 220, height: 34, label: 'MASTER EXIT' },
         { x: 430, y: 596, width: 1780, height: 36, label: 'TRANSFORMER FLOOR' },
       ],

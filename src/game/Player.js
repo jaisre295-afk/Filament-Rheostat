@@ -320,7 +320,7 @@
 
       for (const p of platforms) {
         if (this.x < p.right && this.x + this.width > p.left) {
-          const liftTolerance = Math.abs(p.deltaY || 0) + 8;
+          const liftTolerance = Math.max(12, Math.abs(p.deltaY || 0) + 12);
           const currBottom = this.y + this.height;
           if (prevBottom <= p.top + liftTolerance && currBottom >= p.top) {
             if (p.top < bestTop) {

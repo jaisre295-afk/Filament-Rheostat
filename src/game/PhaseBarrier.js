@@ -99,7 +99,7 @@
      */
     intersectsPlayer(player) {
       if (!this.isDangerous) return false;
-      const padX = 4;
+      const padX = 3;
       return (
         player.x < this.right - padX &&
         player.x + player.width > this.left + padX &&
