@@ -132,7 +132,7 @@
       this._coyoteTimer = 0;
       this._jumpBufferTimer = 0;
       justJumped = true;
-      if (audio) audio.playRelayClick(880);
+      if (audio) audio.playJump();
     }
 
       // Apply gravity (higher gravity when ascending and jump key released early for variable jump height)
@@ -177,13 +177,29 @@
     const justLanded = !this._wasGrounded && this.grounded;
     this._wasGrounded = this.grounded;
 
+    if (justLanded && audio) {
+      audio.playLand();
+    }
+
     // Walk animation phase & cosmetic skin particle effects
     this._animTime += dt;
     const isMoving = Math.abs(this.vx) > 20 || !this.grounded;
     if (this.grounded && Math.abs(this.vx) > 12) {
       this._walkCycle += dt * (Math.abs(this.vx) * 0.045);
+      if (audio && Math.abs(this.vx) > 45) {
+        audio.playFootstep();
+      }
     } else {
       this._walkCycle = 0;
+    }
+
+    if (
+      audio &&
+      this.grounded &&
+      this.standingPlatform &&
+      Math.abs(this.standingPlatform.surfaceVx) > 25
+    ) {
+      audio.playConveyorHum(Math.min(1, Math.abs(this.standingPlatform.surfaceVx) / 295));
     }
 
     this._updateSkinParticles(dt, isMoving, justLanded, justJumped);

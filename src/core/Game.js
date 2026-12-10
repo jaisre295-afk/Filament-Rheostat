@@ -57,6 +57,7 @@
 
   startChamber(chamberId = 1) {
     this.audio.unlock();
+    this.audio.setMusicTierForChamber(chamberId);
     const chamber = this.levels.loadChamber(chamberId);
     if (!chamber) return null;
 
@@ -74,6 +75,7 @@
     returnToMenu() {
       this.levels.unloadChamber();
       this.scene = null;
+      this.audio.setMusicTierForChamber(1);
       this.renderer.setCursor('default');
       this.state = GAME_STATE.MENU;
     }
@@ -115,6 +117,7 @@
         this.scene.update(dt, this.input, this.audio, this.renderer, (performance) => {
           const active = this.levels.getActiveChamber();
           if (active) {
+            this.audio.playLevelComplete();
             const beforeSkins = this.skins.getSkins().filter((s) => s.unlocked).map((s) => s.id);
             const rewardSummary = this.levels.markCompleted(active.id, performance);
             const newlyUnlockedSkin =

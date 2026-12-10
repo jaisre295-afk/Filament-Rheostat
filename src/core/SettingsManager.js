@@ -5,6 +5,7 @@
     masterVolume: 80,
     ambienceVolume: 65,
     sfxVolume: 85,
+    muted: false,
     glowQuality: 'high', // 'high' | 'medium' | 'low'
     screenShake: true,
     showFps: false,

@@ -151,9 +151,23 @@
       }
       for (const barrier of this.barriers) {
         barrier.update(dt);
+        if (
+          audio &&
+          barrier.phase === 'AMBER' &&
+          Math.abs(barrier.x - this.player.x) < 340
+        ) {
+          audio.playLaserWarning();
+        }
       }
       for (const hazard of this.hazards) {
         hazard.update(dt);
+        if (
+          audio &&
+          hazard.state === 'WARNING' &&
+          Math.abs(hazard.centerX - this.player.x) < 300
+        ) {
+          audio.playOverheatWarning();
+        }
       }
 
       if (!this.exitGate.activated) {
@@ -240,7 +254,7 @@
             const step = btn === 'plus' ? r.clickStep : -r.clickStep;
             r.stepResistance(step);
             this.tutorial.markRheostatAdjusted();
-            if (audio) audio.playRelayClick(btn === 'plus' ? 580 : 740);
+            if (audio) audio.playRheostatAdjust(btn === 'plus');
             return;
           }
         }
@@ -330,7 +344,7 @@
       this.faultCount += 1;
       this._failureTimer = this._failureDuration;
       this._failureReason = reason;
-      if (audio) audio.playRelayClick(160);
+      if (audio) audio.playFailure();
     }
 
     _drawFailureEffect(ctx) {

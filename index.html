@@ -203,7 +203,7 @@
             </label>
 
             <label class="setting-row">
-              <span class="setting-row__label">Tube Ambience</span>
+              <span class="setting-row__label">Music &amp; Lab Ambience</span>
               <div class="setting-row__control">
                 <input id="setting-ambience-vol" type="range" min="0" max="100" value="65" />
                 <span id="val-ambience-vol" class="mono setting-val">65%</span>
@@ -211,11 +211,16 @@
             </label>
 
             <label class="setting-row">
-              <span class="setting-row__label">Relay &amp; Switch SFX</span>
+              <span class="setting-row__label">Sound Effects (SFX)</span>
               <div class="setting-row__control">
                 <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" />
                 <span id="val-sfx-vol" class="mono setting-val">85%</span>
               </div>
+            </label>
+
+            <label class="setting-row setting-row--toggle">
+              <span class="setting-row__label">Mute All Audio</span>
+              <input id="setting-mute-all" type="checkbox" class="lab-toggle" />
             </label>
           </div>
 
@@ -303,6 +308,9 @@
         <div class="hud-actions">
           <span id="hud-run-timer" class="lab-panel hud-pill mono">0.0s · PAR 28s</span>
           <span id="hud-fps" class="lab-panel hud-pill mono" hidden>60 FPS</span>
+          <button id="btn-hud-mute" class="lab-btn lab-btn--compact mono" type="button" aria-label="Toggle Mute">
+            AUDIO ON
+          </button>
           <button id="btn-back-menu" class="lab-btn lab-btn--compact mono" type="button">
             ESC · MENU
           </button>

@@ -47,6 +47,8 @@
       valAmbienceVol: document.getElementById('val-ambience-vol'),
       sfxVol: document.getElementById('setting-sfx-vol'),
       valSfxVol: document.getElementById('val-sfx-vol'),
+      muteAll: document.getElementById('setting-mute-all'),
+      btnHudMute: document.getElementById('btn-hud-mute'),
       glowQuality: document.getElementById('setting-glow-quality'),
       screenShake: document.getElementById('setting-screen-shake'),
       showFps: document.getElementById('setting-show-fps'),
@@ -181,7 +183,8 @@
 
     this._els.btnEquipSkin.addEventListener('click', () => {
       if (this._game.skins.equip(this._previewSkinId)) {
-        unlockAndClick(780);
+        this._game.audio.unlock();
+        this._game.audio.playSkinSelect();
         this._renderSkinsModal();
         this._updateMenuSkinBadge();
       }
@@ -272,6 +275,21 @@
       this._game.settings.update({ sfxVolume: Number(e.target.value) });
     });
 
+    if (this._els.muteAll) {
+      this._els.muteAll.addEventListener('change', (e) => {
+        this._game.audio.unlock();
+        this._game.settings.update({ muted: e.target.checked });
+      });
+    }
+
+    if (this._els.btnHudMute) {
+      this._els.btnHudMute.addEventListener('click', () => {
+        this._game.audio.unlock();
+        const nextMuted = !this._game.settings.get('muted');
+        this._game.settings.update({ muted: nextMuted });
+      });
+    }
+
     this._els.glowQuality.addEventListener('change', (e) => {
       unlockAndClick(600);
       this._game.settings.update({ glowQuality: e.target.value });
@@ -317,6 +335,13 @@
 
     this._els.sfxVol.value = cfg.sfxVolume;
     this._els.valSfxVol.textContent = `${cfg.sfxVolume}%`;
+
+    if (this._els.muteAll) {
+      this._els.muteAll.checked = !!cfg.muted;
+    }
+    if (this._els.btnHudMute) {
+      this._els.btnHudMute.textContent = cfg.muted ? 'MUTED' : 'AUDIO ON';
+    }
 
     this._els.glowQuality.value = cfg.glowQuality;
     this._els.screenShake.checked = cfg.screenShake;
@@ -570,7 +595,7 @@
 
       card.addEventListener('click', () => {
         this._game.audio.unlock();
-        this._game.audio.playRelayClick(640);
+        this._game.audio.playSkinSelect();
         this._previewSkinId = skin.id;
         this._renderSkinsModal();
       });
