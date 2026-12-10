@@ -607,7 +607,7 @@
     ctx.save();
     ctx.translate(cx, cy + 4 + bobY);
     ctx.scale(2.55, 2.55);
-    FR.Player.drawScientist(ctx, skin.palette, 0, this._game.settings.get('glowQuality'));
+    FR.Player.drawScientist(ctx, skin.palette, 0, this._game.settings.get('glowQuality'), timeSec);
     ctx.restore();
   }
 }

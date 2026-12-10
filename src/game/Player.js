@@ -40,6 +40,10 @@
     this._jumpBufferTimer = 0;
     this._walkCycle = 0;
     this._currentSurfaceVx = 0;
+    this._animTime = 0;
+    this._wasGrounded = false;
+    this._particles = [];
+    this._emitAccum = 0;
 
       // Tuned platformer constants (1280x720 logical space)
       this.moveAccel = 2200;
@@ -75,6 +79,8 @@
       this._coyoteTimer = 0;
       this._jumpBufferTimer = 0;
       this._currentSurfaceVx = 0;
+      this._wasGrounded = false;
+      this._particles = [];
     }
 
   update(dt, input, platforms, audio, barriers = [], worldWidth = 1280) {
@@ -118,12 +124,14 @@
       this._jumpBufferTimer = Math.max(0, this._jumpBufferTimer - dt);
     }
 
+    let justJumped = false;
     if (this._jumpBufferTimer > 0 && this._coyoteTimer > 0) {
       this.vy = this.jumpVelocity;
       this.grounded = false;
       this.standingPlatform = null;
       this._coyoteTimer = 0;
       this._jumpBufferTimer = 0;
+      justJumped = true;
       if (audio) audio.playRelayClick(880);
     }
 
@@ -166,11 +174,87 @@
     this.y += this.vy * dt + carryDy;
     this._resolveVerticalCollisions(platforms, prevBottom);
 
-    // Walk animation phase
+    const justLanded = !this._wasGrounded && this.grounded;
+    this._wasGrounded = this.grounded;
+
+    // Walk animation phase & cosmetic skin particle effects
+    this._animTime += dt;
+    const isMoving = Math.abs(this.vx) > 20 || !this.grounded;
     if (this.grounded && Math.abs(this.vx) > 12) {
       this._walkCycle += dt * (Math.abs(this.vx) * 0.045);
     } else {
       this._walkCycle = 0;
+    }
+
+    this._updateSkinParticles(dt, isMoving, justLanded, justJumped);
+  }
+
+  _updateSkinParticles(dt, isMoving, justLanded, justJumped) {
+    const palette = (this.skin && this.skin.palette) || DEFAULT_PALETTE;
+    const style = palette.accentStyle || 'standard';
+    const rarity = (this.skin && this.skin.rarity) || 'COMMON';
+
+    // Update existing particles
+    for (let i = this._particles.length - 1; i >= 0; i--) {
+      const p = this._particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this._particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    // Landing or jump burst
+    if (justLanded || justJumped) {
+      const burstCount = rarity === 'LEGENDARY' ? 5 : rarity === 'EPIC' ? 4 : 3;
+      const footY = this.y + this.height - 2;
+      const cx = this.x + this.width * 0.5;
+      for (let i = 0; i < burstCount && this._particles.length < 18; i++) {
+        const spread = (i - (burstCount - 1) * 0.5) * 32;
+        this._particles.push({
+          x: cx + (Math.random() - 0.5) * 10,
+          y: justJumped && style === 'space' ? footY - 8 : footY,
+          vx: spread + (Math.random() - 0.5) * 20,
+          vy: justJumped ? 25 + Math.random() * 30 : -22 - Math.random() * 25,
+          life: 0.28 + Math.random() * 0.16,
+          maxLife: 0.44,
+          size: rarity === 'LEGENDARY' ? 2.6 : 2.0,
+          color: i % 2 === 0 ? palette.visor : palette.filament,
+        });
+      }
+    }
+
+    // Subtle trail / ambient particles based on movement or high-rarity idle
+    const emitRate = isMoving
+      ? rarity === 'LEGENDARY'
+        ? 0.055
+        : rarity === 'EPIC'
+          ? 0.075
+          : 0.11
+      : rarity === 'LEGENDARY' || rarity === 'EPIC' || style === 'arctic' || style === 'hazmat'
+        ? 0.22
+        : 0;
+
+    if (emitRate > 0 && this._particles.length < 18) {
+      this._emitAccum += dt;
+      if (this._emitAccum >= emitRate) {
+        this._emitAccum = 0;
+        const cx = this.x + this.width * 0.5;
+        const cy = this.y + this.height * 0.5;
+        const driftUp = style === 'hazmat' || style === 'plasma' || style === 'prime' || style === 'golden';
+        this._particles.push({
+          x: cx - this.facing * 6 + (Math.random() - 0.5) * 12,
+          y: cy + (Math.random() - 0.5) * 18,
+          vx: -this.facing * (isMoving ? 24 : 6) + (Math.random() - 0.5) * 14,
+          vy: driftUp ? -28 - Math.random() * 18 : style === 'arctic' ? 14 + Math.random() * 12 : -8,
+          life: 0.35 + Math.random() * 0.2,
+          maxLife: 0.55,
+          size: rarity === 'LEGENDARY' ? 2.5 : 1.9,
+          color: Math.random() > 0.4 ? palette.filament : palette.visor,
+        });
+      }
     }
   }
 
@@ -211,15 +295,32 @@
       const stride = this.grounded ? Math.sin(this._walkCycle) * 5 : 4;
       const palette = (this.skin && this.skin.palette) || DEFAULT_PALETTE;
 
+      // Render subtle world-space cosmetic skin particles behind the scientist
+      if (this._particles.length > 0) {
+        ctx.save();
+        for (const p of this._particles) {
+          const alpha = Math.max(0, Math.min(0.75, (p.life / p.maxLife) * 0.75));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      const idleBob = this.grounded && Math.abs(this.vx) < 10 ? Math.sin(this._animTime * 2.8) * 1.1 : 0;
+
       ctx.save();
-      ctx.translate(cx, cy);
+      ctx.translate(cx, cy + idleBob);
       ctx.scale(this.facing, 1);
-      Player.drawScientist(ctx, palette, stride, glowQuality);
+      Player.drawScientist(ctx, palette, stride, glowQuality, this._animTime);
       ctx.restore();
     }
 
-    static drawScientist(ctx, palette = DEFAULT_PALETTE, stride = 0, glowQuality = 'high') {
+    static drawScientist(ctx, palette = DEFAULT_PALETTE, stride = 0, glowQuality = 'high', animTime = 0) {
       const style = palette.accentStyle || 'standard';
+      const pulse = 0.78 + 0.22 * Math.sin(animTime * 4.2);
 
       // Quantum suit orbiting halo behind scientist
       if (style === 'quantum') {
@@ -228,10 +329,10 @@
         ctx.lineWidth = 1.6;
         if (glowQuality !== 'low') {
           ctx.shadowColor = palette.filamentGlow;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 10 * pulse;
         }
         ctx.beginPath();
-        ctx.ellipse(0, -2, 18, 8, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(0, -2, 18, 7 + Math.sin(animTime * 2.5) * 1.5, -0.35 + Math.sin(animTime * 1.6) * 0.2, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -356,6 +457,15 @@
         ctx.moveTo(-6, -24);
         ctx.lineTo(-9, -31);
         ctx.stroke();
+        // Blinking comms LED tip
+        ctx.fillStyle = Math.sin(animTime * 6) > 0 ? palette.visor : '#1a2639';
+        ctx.beginPath();
+        ctx.arc(-9, -31, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (style === 'industrial') {
+        // Blinking amber hazard beacon on helmet top
+        ctx.fillStyle = Math.sin(animTime * 5) > 0 ? '#ffd166' : '#6f5732';
+        ctx.fillRect(-3, -29, 6, 3);
       } else if (style === 'elite') {
         ctx.fillStyle = palette.helmetTrim;
         ctx.beginPath();
