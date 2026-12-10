@@ -97,22 +97,24 @@
       this.barriers = [
         new FR.PhaseBarrier({
           x: 600,
-          y: 368,
+          y: 58,
           width: 22,
-          height: 92,
+          height: 538,
+          indicatorY: 392,
           cyanDuration: 2.6,
-          amberDuration: 1.2,
+          amberDuration: 1.3,
           redDuration: 2.2,
           phaseOffset: 0,
           label: 'GATE-A',
         }),
         new FR.PhaseBarrier({
           x: 880,
-          y: 368,
+          y: 58,
           width: 22,
-          height: 92,
+          height: 538,
+          indicatorY: 392,
           cyanDuration: 2.6,
-          amberDuration: 1.2,
+          amberDuration: 1.3,
           redDuration: 2.2,
           phaseOffset: 3.0,
           label: 'GATE-B',
@@ -123,7 +125,7 @@
 
       this.hazards = [
         new FR.GlassAnodeHazard({
-          x: 640,
+          x: 690,
           y: 596,
           phaseOffset: 0.4,
         }),

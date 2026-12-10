@@ -24,17 +24,18 @@
   });
 
   /**
-   * Thermionic energy barrier cycling through CYAN (open), AMBER (warning),
-   * and RED (solid/locked) phases with smooth color transitions and timing gauges.
+   * Ceiling-to-floor thermionic laser barrier cycling through CYAN (open),
+   * AMBER (pre-activation warning), and RED (solid locked laser) phases.
    */
   class PhaseBarrier {
     constructor({
       x,
-      y,
+      y = 58,
       width = 22,
-      height = 92,
+      height = 538,
+      indicatorY = 395,
       cyanDuration = 2.6,
-      amberDuration = 1.2,
+      amberDuration = 1.3,
       redDuration = 2.2,
       phaseOffset = 0,
       label = '',
@@ -43,6 +44,7 @@
       this.y = y;
       this.width = width;
       this.height = height;
+      this.indicatorY = indicatorY;
       this.label = label;
 
       this.durations = {
@@ -57,8 +59,8 @@
       if (this._elapsed < 0) this._elapsed += this.cycleDuration;
 
       this.phase = PHASES.CYAN;
-      this.phaseProgress = 0; // 0..1 elapsed within current phase
-      this.phaseRemaining = 1; // 1..0 remaining within current phase
+      this.phaseProgress = 0;
+      this.phaseRemaining = 1;
 
       this._currentRgb = [...PHASE_CONFIG.CYAN.rgb];
       this._pulseTimer = 0;
@@ -88,6 +90,7 @@
     reset() {
       this._elapsed = this.phaseOffset % this.cycleDuration;
       if (this._elapsed < 0) this._elapsed += this.cycleDuration;
+      this._pulseTimer = 0;
       this._syncPhaseState();
       this._currentRgb = [...PHASE_CONFIG[this.phase].rgb];
     }
@@ -97,7 +100,6 @@
       this._pulseTimer += dt;
       this._syncPhaseState();
 
-      // Smoothly interpolate active RGB toward target phase color
       const targetRgb = PHASE_CONFIG[this.phase].rgb;
       const blend = Math.min(1, dt * 11);
       for (let i = 0; i < 3; i++) {
@@ -129,67 +131,122 @@
       const [r, g, b] = this._currentRgb.map((v) => Math.round(v));
       const colorStr = `rgb(${r}, ${g}, ${b})`;
       const centerX = this.x + this.width * 0.5;
+      const beamTop = this.y + 11;
+      const beamBottom = this.bottom - 11;
 
-      // Faster flicker during AMBER warning phase
-      const flickerFreq = this.phase === PHASES.AMBER ? 14 : 4;
-      const flicker =
-        this.phase === PHASES.AMBER
-          ? 0.55 + 0.45 * Math.sin(this._pulseTimer * flickerFreq)
-          : 0.86 + 0.14 * Math.sin(this._pulseTimer * flickerFreq);
+      const isAmber = this.phase === PHASES.AMBER;
+      const flickerFreq = isAmber ? 16 : 4;
+      const flicker = isAmber
+        ? 0.5 + 0.5 * Math.sin(this._pulseTimer * flickerFreq)
+        : 0.88 + 0.12 * Math.sin(this._pulseTimer * flickerFreq);
 
       ctx.save();
 
-      // Energy field column
-      const fieldAlpha = this.isSolid ? 0.55 * flicker : this.phase === PHASES.AMBER ? 0.34 * flicker : 0.14;
+      // Full-height energy field column from ceiling to floor
+      const fieldAlpha = this.isSolid ? 0.42 * flicker : isAmber ? 0.24 * flicker : 0.08;
       const fieldGrad = ctx.createLinearGradient(this.x, this.y, this.right, this.y);
-      fieldGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.05)`);
+      fieldGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.02)`);
       fieldGrad.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${fieldAlpha})`);
-      fieldGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.05)`);
+      fieldGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.02)`);
 
       ctx.fillStyle = fieldGrad;
-      ctx.fillRect(this.x + 2, this.y + 10, this.width - 4, this.height - 20);
+      ctx.fillRect(this.x + 2, beamTop, this.width - 4, beamBottom - beamTop);
 
-      // Core plasma beam (solid when RED, dashed/thin when CYAN/AMBER)
+      // Active laser beam(s)
       ctx.save();
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${this.isSolid ? 0.95 : 0.65 * flicker})`;
-      ctx.lineWidth = this.isSolid ? 4 : 2;
-      if (!this.isSolid) {
-        ctx.setLineDash(this.phase === PHASES.AMBER ? [6, 5] : [3, 8]);
-      }
       if (glowQuality !== 'low') {
         ctx.shadowColor = colorStr;
-        ctx.shadowBlur = this.isSolid ? 18 : 10;
+        ctx.shadowBlur = this.isSolid ? 20 : isAmber ? 12 : 6;
       }
-      ctx.beginPath();
-      ctx.moveTo(centerX, this.y + 10);
-      ctx.lineTo(centerX, this.bottom - 10);
-      ctx.stroke();
+
+      if (this.isSolid) {
+        // Outer plasma + bright incandescent laser core
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.92)`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(centerX, beamTop);
+        ctx.lineTo(centerX, beamBottom);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 235, 235, 0.95)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(centerX, beamTop);
+        ctx.lineTo(centerX, beamBottom);
+        ctx.stroke();
+      } else if (isAmber) {
+        // Dual converging pre-activation warning beams + travelling scan pulse
+        const converge = (1 - this.phaseProgress) * 5;
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.55 + 0.4 * flicker})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(centerX - converge, beamTop);
+        ctx.lineTo(centerX - converge, beamBottom);
+        ctx.moveTo(centerX + converge, beamTop);
+        ctx.lineTo(centerX + converge, beamBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Travelling scan pulse down the column
+        const pulseY = beamTop + ((this._pulseTimer * 320) % (beamBottom - beamTop));
+        ctx.fillStyle = 'rgba(255, 230, 175, 0.85)';
+        ctx.fillRect(this.x + 3, pulseY - 2, this.width - 6, 4);
+      } else {
+        // Cyan OPEN state: subtle permeable guide beam
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.32)`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 10]);
+        ctx.beginPath();
+        ctx.moveTo(centerX, beamTop);
+        ctx.lineTo(centerX, beamBottom);
+        ctx.stroke();
+      }
       ctx.restore();
 
-      // Top & bottom brass/bakelite emitter caps
-      this._drawEmitterCap(ctx, this.x - 2, this.y, this.width + 4, 11, colorStr);
-      this._drawEmitterCap(ctx, this.x - 2, this.bottom - 11, this.width + 4, 11, colorStr);
+      // Ceiling & floor emitter caps
+      this._drawEmitterCap(ctx, this.x - 3, this.y, this.width + 6, 11, colorStr);
+      this._drawEmitterCap(ctx, this.x - 3, this.bottom - 11, this.width + 6, 11, colorStr);
 
-      // Timing indicator bar & phase badge above top emitter
-      const gaugeW = 42;
-      const gaugeH = 5;
-      const gaugeX = centerX - gaugeW * 0.5;
-      const gaugeY = this.y - 12;
+      // Eye-level phase timing indicator module
+      this._drawIndicatorModule(ctx, centerX, this.indicatorY, colorStr);
 
-      ctx.fillStyle = '#0d1014';
-      ctx.strokeStyle = '#3b4350';
-      ctx.lineWidth = 1;
-      ctx.fillRect(gaugeX, gaugeY, gaugeW, gaugeH);
-      ctx.strokeRect(gaugeX, gaugeY, gaugeW, gaugeH);
+      ctx.restore();
+    }
 
-      ctx.fillStyle = colorStr;
-      ctx.fillRect(gaugeX + 1, gaugeY + 1, Math.max(0, (gaugeW - 2) * this.phaseRemaining), gaugeH - 2);
+    _drawIndicatorModule(ctx, centerX, cy, colorStr) {
+      const boxW = 54;
+      const boxH = 22;
+      const bx = centerX - boxW * 0.5;
+      const by = cy - boxH * 0.5;
 
+      ctx.save();
+      ctx.fillStyle = 'rgba(13, 16, 20, 0.92)';
+      ctx.strokeStyle = colorStr;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Phase label (OPEN / WARN / LOCK)
       ctx.fillStyle = colorStr;
       ctx.font = '700 9px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(PHASE_CONFIG[this.phase].label, centerX, gaugeY - 4);
+      ctx.textBaseline = 'top';
+      const prefix = this.label ? `${this.label.replace('GATE-', 'G')}:` : '';
+      ctx.fillText(`${prefix}${PHASE_CONFIG[this.phase].label}`, centerX, by + 3);
 
+      // Depleting phase progress bar
+      const barW = boxW - 10;
+      const barH = 3.5;
+      const barX = bx + 5;
+      const barY = by + boxH - 6.5;
+
+      ctx.fillStyle = '#1b2028';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = colorStr;
+      ctx.fillRect(barX, barY, Math.max(0, barW * this.phaseRemaining), barH);
       ctx.restore();
     }
 
@@ -200,7 +257,6 @@
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
 
-      // Indicator LED strip
       ctx.fillStyle = accentColor;
       ctx.fillRect(x + 4, y + h * 0.5 - 1.5, w - 8, 3);
     }
