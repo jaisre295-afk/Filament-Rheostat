@@ -160,6 +160,12 @@
 
       this._drawAmbientFog(ctx, timeSeconds, env, camX, glowQuality);
       this._drawDustMotes(ctx, env);
+
+      // Subtle 1px brass frame around the 1280x720 viewport when letterboxed
+      ctx.strokeStyle = 'rgba(184, 145, 80, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, LOGICAL_WIDTH - 1, LOGICAL_HEIGHT - 1);
+
       ctx.restore();
     }
 

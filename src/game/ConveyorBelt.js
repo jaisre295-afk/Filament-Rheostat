@@ -232,11 +232,11 @@
         const zw = (z.end - z.start) * this.width;
         const mult = z.multiplier;
 
-        // Subtle zone tint & top warning stripe for high-speed surge zones
+        // Subtle zone tint & top highlight stripe matching node's accent color for surge zones
         if (mult > 1.15) {
           ctx.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.12 + power * 0.14})`;
           ctx.fillRect(zx, this.y + 3, zw, this.height - 6);
-          ctx.fillStyle = `rgba(255, 190, 85, ${0.38 + power * 0.48})`;
+          ctx.fillStyle = `rgba(${Math.min(255, tr + 55)}, ${Math.min(255, tg + 55)}, ${Math.min(255, tb + 55)}, ${0.42 + power * 0.48})`;
           ctx.fillRect(zx, this.y + 3, zw, 2.5);
         } else if (mult < 0.85) {
           ctx.fillStyle = 'rgba(10, 12, 16, 0.38)';

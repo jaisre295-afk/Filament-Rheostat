@@ -1405,6 +1405,10 @@ kbd {
   color: var(--text-muted);
 }
 
+.hud-controls-bar kbd {
+  margin: 0 2px;
+}
+
 .hud-notice-desc {
   margin: 8px 0 10px;
   font-size: 0.88rem;

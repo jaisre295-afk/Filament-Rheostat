@@ -289,7 +289,7 @@
     }
 
     _drawIndicatorModule(ctx, centerX, cy, colorStr) {
-      const boxW = 54;
+      const boxW = 74;
       const boxH = 22;
       const bx = centerX - boxW * 0.5;
       const by = cy - boxH * 0.5;
@@ -311,12 +311,12 @@
       ctx.fill();
       ctx.stroke();
 
-      // Phase label (OPEN / WARN / LOCK)
+      // Phase label matching HUD naming (e.g. GATE-A · OPEN)
       ctx.fillStyle = colorStr;
-      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      const prefix = this.label ? `${this.label.replace('GATE-', 'G')}:` : '';
+      const prefix = this.label ? `${this.label} · ` : '';
       ctx.fillText(`${prefix}${PHASE_CONFIG[this.phase].label}`, centerX, by + 3);
 
       // Depleting phase progress bar
