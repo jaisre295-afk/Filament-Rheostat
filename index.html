@@ -110,7 +110,7 @@
         <header class="modal-header">
           <div>
             <div class="mono modal-kicker">FACILITY SCHEMATIC // 10 PLAYABLE CHAMBERS</div>
-            <h2 class="modal-title">TEST CHAMBERS</h2>
+            <h2 class="modal-title">TEST CHAMBERS <span id="chambers-total-stars" class="mono accent-amber">★ 0/30</span></h2>
           </div>
           <button id="btn-close-chambers" class="icon-btn mono" type="button" aria-label="Close Chambers">
             ESC · CLOSE
@@ -334,15 +334,45 @@
             <div class="mono modal-kicker">THERMIONIC CIRCUIT STABILIZED</div>
             <h2 id="completion-title" class="modal-title">CH-01 COMPLETE</h2>
           </div>
+          <div id="completion-stars" class="completion-stars" aria-label="Star Rating">
+            <span class="star-icon">★</span>
+            <span class="star-icon">★</span>
+            <span class="star-icon">★</span>
+          </div>
         </header>
 
-        <p id="completion-desc" class="hud-notice-desc">
-          Exit airlock reached. Next test chamber unlocked and saved.
-        </p>
+        <div class="completion-stats mono">
+          <div class="completion-stat">
+            <span class="completion-stat__label">CLEAR TIME</span>
+            <span id="completion-time" class="completion-stat__val">0.0s</span>
+          </div>
+          <div class="completion-stat">
+            <span class="completion-stat__label">PAR TIME</span>
+            <span id="completion-par" class="completion-stat__val">28s</span>
+          </div>
+          <div class="completion-stat">
+            <span class="completion-stat__label">FAULTS</span>
+            <span id="completion-faults" class="completion-stat__val">0</span>
+          </div>
+        </div>
 
-        <footer class="modal-footer">
+        <div class="completion-rewards">
+          <div class="completion-reward-row mono">
+            <span class="accent-amber">CALIBRATION REWARD:</span>
+            <span id="completion-reward-title">Cathode Ignition Seal</span>
+          </div>
+          <div id="completion-skin-unlock" class="completion-skin-banner mono" hidden></div>
+          <p id="completion-desc" class="hud-notice-desc">
+            Exit airlock reached. Next test chamber unlocked and saved.
+          </p>
+        </div>
+
+        <footer class="modal-footer modal-footer--triple">
           <button id="btn-complete-menu" class="lab-btn lab-btn--ghost mono" type="button">
-            MAIN MENU
+            MENU
+          </button>
+          <button id="btn-complete-replay" class="lab-btn lab-btn--ghost mono" type="button">
+            REPLAY
           </button>
           <button id="btn-complete-next" class="lab-btn lab-btn--primary" type="button">
             <span class="lab-btn__filament" aria-hidden="true"></span>

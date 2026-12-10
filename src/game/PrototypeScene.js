@@ -65,6 +65,8 @@
       this.player = new FR.Player({ ...design.spawn, skin });
 
       this.completed = false;
+      this.elapsedTime = 0;
+      this.faultCount = 0;
       this._failureTimer = 0;
       this._failureDuration = 0.58;
       this._failureReason = '';
@@ -112,8 +114,14 @@
       }
 
       if (input.wasPressed('KeyR')) {
+        this.elapsedTime = 0;
+        this.faultCount = 0;
         this.reset();
         if (audio) audio.playRelayClick(520);
+      }
+
+      if (!this.exitGate.activated) {
+        this.elapsedTime += dt;
       }
 
       this._handleRheostatPointer(input, audio, renderer);
@@ -170,7 +178,10 @@
         this.completed = true;
         this.tutorial.update(this.player, input, true);
         if (onChamberComplete) {
-          onChamberComplete();
+          onChamberComplete({
+            clearTime: this.elapsedTime,
+            faults: this.faultCount,
+          });
         }
       }
     }
@@ -293,6 +304,7 @@
     }
 
     _triggerFailure(reason, audio) {
+      this.faultCount += 1;
       this._failureTimer = this._failureDuration;
       this._failureReason = reason;
       if (audio) audio.playRelayClick(160);

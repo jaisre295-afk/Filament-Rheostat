@@ -629,6 +629,96 @@ kbd {
   color: var(--text-muted);
 }
 
+.chamber-card__stars {
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: var(--tungsten-amber);
+}
+
+.chamber-card__stars .is-dim {
+  color: #3a414d;
+}
+
+/* Completion Stars & Rewards */
+.completion-stars {
+  display: inline-flex;
+  gap: 6px;
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.star-icon {
+  color: #343b46;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.star-icon.is-earned {
+  color: var(--tungsten-core);
+  text-shadow: 0 0 14px var(--tungsten-amber), 0 0 26px var(--tungsten-glow);
+}
+
+.completion-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.completion-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(10, 12, 16, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+.completion-stat__label {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.completion-stat__val {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.completion-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.completion-reward-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgba(255, 157, 46, 0.08);
+  border: 1px solid rgba(255, 157, 46, 0.3);
+  font-size: 0.78rem;
+}
+
+.completion-skin-banner {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgba(91, 200, 248, 0.12);
+  border: 1px solid rgba(91, 200, 248, 0.45);
+  color: var(--cathode-cyan);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.modal-footer--triple {
+  grid-template-columns: 0.8fr 0.9fr 1.5fr;
+}
+
 /* Suit Bay / Skins Modal */
 .skins-layout {
   display: grid;

@@ -21,6 +21,7 @@
 
       chambersModal: document.getElementById('chambers-modal'),
       chambersGrid: document.getElementById('chambers-grid'),
+      chambersTotalStars: document.getElementById('chambers-total-stars'),
       btnCloseChambers: document.getElementById('btn-close-chambers'),
 
       skinsModal: document.getElementById('skins-modal'),
@@ -63,8 +64,15 @@
 
       completionModal: document.getElementById('completion-modal'),
       completionTitle: document.getElementById('completion-title'),
+      completionStars: document.getElementById('completion-stars'),
+      completionTime: document.getElementById('completion-time'),
+      completionPar: document.getElementById('completion-par'),
+      completionFaults: document.getElementById('completion-faults'),
+      completionRewardTitle: document.getElementById('completion-reward-title'),
+      completionSkinUnlock: document.getElementById('completion-skin-unlock'),
       completionDesc: document.getElementById('completion-desc'),
       btnCompleteMenu: document.getElementById('btn-complete-menu'),
+      btnCompleteReplay: document.getElementById('btn-complete-replay'),
       btnCompleteNext: document.getElementById('btn-complete-next'),
     };
 
@@ -81,8 +89,8 @@
     this._game.setTelemetryListener((telemetry) => {
       this._updateTelemetryHUD(telemetry);
     });
-    this._game.setChamberCompleteListener((chamber) => {
-      this._showCompletionModal(chamber);
+    this._game.setChamberCompleteListener((chamber, rewardSummary) => {
+      this._showCompletionModal(chamber, rewardSummary);
     });
   }
 
@@ -188,6 +196,11 @@
       this.showMainMenu();
     });
 
+    this._els.btnCompleteReplay.addEventListener('click', () => {
+      unlockAndClick(680);
+      this._launchChamber(this._completedChamberId);
+    });
+
     this._els.btnCompleteNext.addEventListener('click', () => {
       unlockAndClick(780);
       const nextId = this._completedChamberId + 1;
@@ -265,6 +278,9 @@
 
   _renderChambersGrid() {
     const chambers = this._game.levels.getChambers();
+    if (this._els.chambersTotalStars) {
+      this._els.chambersTotalStars.textContent = `★ ${this._game.levels.getTotalStars()}/${chambers.length * 3}`;
+    }
     this._els.chambersGrid.innerHTML = '';
 
     for (const chamber of chambers) {
@@ -280,12 +296,17 @@
           ? 'READY'
           : 'LOCKED';
 
+      const starsHtml = [1, 2, 3]
+        .map((n) => `<span class="${n <= chamber.stars ? '' : 'is-dim'}">★</span>`)
+        .join('');
+
       btn.innerHTML = `
         <div class="chamber-card__top mono" style="color: ${chamber.environment ? chamber.environment.accentHex : 'var(--brass-bright)'}">
           <span>${chamber.code}</span>
           <span>${chamber.voltageTarget}</span>
         </div>
         <div class="chamber-card__title">${chamber.title}</div>
+        <div class="chamber-card__stars" aria-label="${chamber.stars} of 3 stars">${starsHtml}</div>
         <div class="chamber-card__meta mono">${chamber.sector} · ${statusText}</div>
       `;
       if (chamber.environment) {
@@ -322,13 +343,33 @@
     }
   }
 
-  _showCompletionModal(chamber) {
+  _showCompletionModal(chamber, rewardSummary = {}) {
     this._completedChamberId = chamber.id;
+    const stars = rewardSummary.stars || 1;
+
     this._els.completionTitle.textContent = `${chamber.code} · ${chamber.title.toUpperCase()} COMPLETE`;
+
+    const starNodes = this._els.completionStars.querySelectorAll('.star-icon');
+    starNodes.forEach((node, idx) => {
+      node.classList.toggle('is-earned', idx < stars);
+    });
+
+    this._els.completionTime.textContent = `${(rewardSummary.clearTime ?? 0).toFixed(1)}s`;
+    this._els.completionPar.textContent = `${rewardSummary.parTime ?? chamber.parTime ?? 40}s`;
+    this._els.completionFaults.textContent = String(rewardSummary.faults ?? 0);
+    this._els.completionRewardTitle.textContent =
+      rewardSummary.rewardTitle || chamber.rewardTitle || 'Calibration Seal';
+
+    if (rewardSummary.unlockedSkin) {
+      this._els.completionSkinUnlock.hidden = false;
+      this._els.completionSkinUnlock.textContent = `NEW SUIT UNLOCKED: ${rewardSummary.unlockedSkin.name.toUpperCase()}`;
+    } else {
+      this._els.completionSkinUnlock.hidden = true;
+    }
 
     const hasNext = chamber.id < 10;
     this._els.completionDesc.textContent = hasNext
-      ? `Exit airlock reached. Chamber ${String(chamber.id + 1).padStart(2, '0')} is now unlocked and saved.`
+      ? `Chamber ${String(chamber.id + 1).padStart(2, '0')} unlocked and progress saved.`
       : 'Final Master Rheostat chamber stabilized! All 10 chambers completed.';
 
     const nextLabel = this._els.btnCompleteNext.querySelector('.lab-btn__label');

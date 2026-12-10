@@ -106,12 +106,19 @@
     _fixedUpdate(dt) {
       this.renderer.update(dt);
       if (this.state === GAME_STATE.PLAYING && this.scene) {
-        this.scene.update(dt, this.input, this.audio, this.renderer, () => {
+        this.scene.update(dt, this.input, this.audio, this.renderer, (performance) => {
           const active = this.levels.getActiveChamber();
           if (active) {
-            this.levels.markCompleted(active.id);
+            const beforeSkins = this.skins.getSkins().filter((s) => s.unlocked).map((s) => s.id);
+            const rewardSummary = this.levels.markCompleted(active.id, performance);
+            const newlyUnlockedSkin =
+              this.skins.getSkins().find((s) => s.unlocked && !beforeSkins.includes(s.id)) || null;
+
             if (this._onChamberComplete) {
-              this._onChamberComplete(active);
+              this._onChamberComplete(active, {
+                ...rewardSummary,
+                unlockedSkin: newlyUnlockedSkin,
+              });
             }
           }
         });
