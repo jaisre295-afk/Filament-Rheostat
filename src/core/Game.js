@@ -30,17 +30,22 @@
     this._fpsFrames = 0;
     this._fpsTimer = 0;
     this.currentFps = 60;
-    this._onFpsUpdate = null;
-    this._onTelemetryUpdate = null;
-  }
+      this._onFpsUpdate = null;
+      this._onTelemetryUpdate = null;
+      this._onChamberComplete = null;
+    }
 
-  setFpsListener(callback) {
-    this._onFpsUpdate = callback;
-  }
+    setFpsListener(callback) {
+      this._onFpsUpdate = callback;
+    }
 
-  setTelemetryListener(callback) {
-    this._onTelemetryUpdate = callback;
-  }
+    setTelemetryListener(callback) {
+      this._onTelemetryUpdate = callback;
+    }
+
+    setChamberCompleteListener(callback) {
+      this._onChamberComplete = callback;
+    }
 
   async boot(onLoadProgress) {
     this.input.attach();
@@ -97,12 +102,20 @@
     this._rafId = requestAnimationFrame(tick);
   }
 
-  _fixedUpdate(dt) {
-    this.renderer.update(dt);
-    if (this.state === GAME_STATE.PLAYING && this.scene) {
-      this.scene.update(dt, this.input, this.audio, this.renderer);
+    _fixedUpdate(dt) {
+      this.renderer.update(dt);
+      if (this.state === GAME_STATE.PLAYING && this.scene) {
+        this.scene.update(dt, this.input, this.audio, this.renderer, () => {
+          const active = this.levels.getActiveChamber();
+          if (active) {
+            this.levels.markCompleted(active.id);
+            if (this._onChamberComplete) {
+              this._onChamberComplete(active);
+            }
+          }
+        });
+      }
     }
-  }
 
   _trackFps(frameDelta) {
     this._fpsFrames += 1;

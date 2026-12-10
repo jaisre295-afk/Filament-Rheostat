@@ -135,14 +135,23 @@
           phaseOffset: 2.8,
         }),
       ];
+
+      this.exitGate = new FR.ExitGate({
+        x: 300,
+        y: 295,
+      });
+
+      this.completed = false;
     }
 
     reset() {
+      this.completed = false;
       this.rheostatA.reset();
       this.rheostatB.reset();
       this.conveyorA_Lift.reset();
       this.conveyorA.reset();
       this.conveyorB.reset();
+      this.exitGate.reset();
       for (const barrier of this.barriers) {
         barrier.reset();
       }
@@ -152,7 +161,9 @@
       this.player.reset();
     }
 
-    update(dt, input, audio, renderer) {
+    update(dt, input, audio, renderer, onChamberComplete) {
+      if (this.completed) return;
+
       if (input.wasPressed('KeyR')) {
         this.reset();
         if (audio) audio.playRelayClick(520);
@@ -174,13 +185,23 @@
         hazard.update(dt);
       }
 
-      this.player.update(dt, input, this.platforms, audio, this.barriers);
+      if (!this.exitGate.activated) {
+        this.player.update(dt, input, this.platforms, audio, this.barriers);
 
-      for (const hazard of this.hazards) {
-        if (hazard.intersectsPlayer(this.player)) {
-          this.player.reset();
-          if (audio) audio.playRelayClick(220);
-          break;
+        for (const hazard of this.hazards) {
+          if (hazard.intersectsPlayer(this.player)) {
+            this.player.reset();
+            if (audio) audio.playRelayClick(220);
+            break;
+          }
+        }
+      }
+
+      const justCompleted = this.exitGate.update(dt, this.player, audio);
+      if (justCompleted) {
+        this.completed = true;
+        if (onChamberComplete) {
+          onChamberComplete();
         }
       }
     }
@@ -287,6 +308,7 @@
 
       this.rheostatA.render(ctx, glowQuality);
       this.rheostatB.render(ctx, glowQuality);
+      this.exitGate.render(ctx, glowQuality);
       this.player.render(ctx, glowQuality);
     }
 

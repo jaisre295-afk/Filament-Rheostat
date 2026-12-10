@@ -45,7 +45,15 @@
       hudBBar: document.getElementById('hud-b-bar'),
       hudFps: document.getElementById('hud-fps'),
       btnBackMenu: document.getElementById('btn-back-menu'),
+
+      completionModal: document.getElementById('completion-modal'),
+      completionTitle: document.getElementById('completion-title'),
+      completionDesc: document.getElementById('completion-desc'),
+      btnCompleteMenu: document.getElementById('btn-complete-menu'),
+      btnCompleteNext: document.getElementById('btn-complete-next'),
     };
+
+    this._completedChamberId = 1;
 
     this._bindEvents();
     this._syncSettingsUI(this._game.settings.getAll());
@@ -55,6 +63,9 @@
     });
     this._game.setTelemetryListener((telemetry) => {
       this._updateTelemetryHUD(telemetry);
+    });
+    this._game.setChamberCompleteListener((chamber) => {
+      this._showCompletionModal(chamber);
     });
   }
 
@@ -72,6 +83,7 @@
     this._els.chamberHud.hidden = true;
     this._els.settingsModal.hidden = true;
     this._els.chambersModal.hidden = true;
+    this._els.completionModal.hidden = true;
   }
 
   _bindEvents() {
@@ -121,6 +133,23 @@
       unlockAndClick(520);
       this._game.returnToMenu();
       this.showMainMenu();
+    });
+
+    this._els.btnCompleteMenu.addEventListener('click', () => {
+      unlockAndClick(520);
+      this._game.returnToMenu();
+      this.showMainMenu();
+    });
+
+    this._els.btnCompleteNext.addEventListener('click', () => {
+      unlockAndClick(780);
+      const nextId = this._completedChamberId + 1;
+      if (nextId <= 10) {
+        this._launchChamber(nextId);
+      } else {
+        this._game.returnToMenu();
+        this.showMainMenu();
+      }
     });
 
     // Live Settings Bindings
@@ -232,6 +261,7 @@
     this._els.mainMenu.hidden = true;
     this._els.chambersModal.hidden = true;
     this._els.settingsModal.hidden = true;
+    this._els.completionModal.hidden = true;
     this._els.chamberHud.hidden = false;
 
     this._els.hudChamberCode.textContent = chamber.code;
@@ -239,6 +269,23 @@
     if (this._game.scene) {
       this._updateTelemetryHUD(this._game.scene.getTelemetry());
     }
+  }
+
+  _showCompletionModal(chamber) {
+    this._completedChamberId = chamber.id;
+    this._els.completionTitle.textContent = `${chamber.code} · ${chamber.title.toUpperCase()} COMPLETE`;
+
+    const hasNext = chamber.id < 10;
+    this._els.completionDesc.textContent = hasNext
+      ? `Exit airlock reached. Chamber ${String(chamber.id + 1).padStart(2, '0')} is now unlocked and saved.`
+      : 'Final Master Rheostat chamber stabilized! All 10 chambers completed.';
+
+    const nextLabel = this._els.btnCompleteNext.querySelector('.lab-btn__label');
+    if (nextLabel) {
+      nextLabel.textContent = hasNext ? 'NEXT CHAMBER' : 'RETURN TO MENU';
+    }
+
+    this._els.completionModal.hidden = false;
   }
 
   _updateTelemetryHUD(telemetry) {

@@ -266,6 +266,37 @@
         </div>
       </div>
     </section>
+
+    <!-- Level Completion Transition Modal -->
+    <section id="completion-modal" class="overlay overlay--modal" aria-label="Chamber Complete" hidden>
+      <div class="lab-panel modal-card">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <header class="modal-header">
+          <div>
+            <div class="mono modal-kicker">THERMIONIC CIRCUIT STABILIZED</div>
+            <h2 id="completion-title" class="modal-title">CH-01 COMPLETE</h2>
+          </div>
+        </header>
+
+        <p id="completion-desc" class="hud-notice-desc">
+          Exit airlock reached. Next test chamber unlocked and saved.
+        </p>
+
+        <footer class="modal-footer">
+          <button id="btn-complete-menu" class="lab-btn lab-btn--ghost mono" type="button">
+            MAIN MENU
+          </button>
+          <button id="btn-complete-next" class="lab-btn lab-btn--primary" type="button">
+            <span class="lab-btn__filament" aria-hidden="true"></span>
+            <span class="lab-btn__label">NEXT CHAMBER</span>
+          </button>
+        </footer>
+      </div>
+    </section>
   </div>
 
   <script defer src="./src/core/SettingsManager.js"></script>
@@ -280,6 +311,7 @@
   <script defer src="./src/game/ConveyorBelt.js"></script>
   <script defer src="./src/game/PhaseBarrier.js"></script>
   <script defer src="./src/game/GlassAnodeHazard.js"></script>
+  <script defer src="./src/game/ExitGate.js"></script>
   <script defer src="./src/game/Player.js"></script>
   <script defer src="./src/game/PrototypeScene.js"></script>
   <script defer src="./src/core/Game.js"></script>
