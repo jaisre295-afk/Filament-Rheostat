@@ -340,11 +340,19 @@
     }
 
     render(ctx, glowQuality = 'high') {
+      const camX = Math.round(this.cameraX);
+      const viewLeft = camX - 180;
+      const viewRight = camX + VIEWPORT_WIDTH + 180;
+
       ctx.save();
-      ctx.translate(-Math.round(this.cameraX), 0);
+      ctx.translate(-camX, 0);
 
       for (const c of this.conveyors) {
         const r = c.rheostat;
+        const cableLeft = Math.min(c.x, r.x - 60);
+        const cableRight = Math.max(c.right, r.x + 60);
+        if (cableRight < viewLeft || cableLeft > viewRight) continue;
+
         const startX = c.x >= r.x ? r.x + 42 : r.x - 42;
         const endX = c.x >= r.x ? c.x + 12 : c.right - 12;
         const midX = (startX + endX) * 0.5;
@@ -360,24 +368,39 @@
       }
 
       for (const platform of this.platforms) {
-        platform.render(ctx, glowQuality);
+        if (platform.right >= viewLeft && platform.left <= viewRight) {
+          platform.render(ctx, glowQuality);
+        }
       }
 
       for (const barrier of this.barriers) {
-        barrier.render(ctx, glowQuality);
+        if (barrier.right >= viewLeft && barrier.left <= viewRight) {
+          barrier.render(ctx, glowQuality);
+        }
       }
 
       for (const hazard of this.hazards) {
-        hazard.render(ctx, glowQuality);
+        if (hazard.x + hazard.width >= viewLeft && hazard.x <= viewRight) {
+          hazard.render(ctx, glowQuality);
+        }
       }
 
       for (const cp of this.checkpoints) {
-        cp.render(ctx, glowQuality);
+        if (cp.x + cp.width >= viewLeft && cp.x <= viewRight) {
+          cp.render(ctx, glowQuality);
+        }
       }
 
-      this.rheostatA.render(ctx, glowQuality);
-      this.rheostatB.render(ctx, glowQuality);
-      this.exitGate.render(ctx, glowQuality);
+      for (const r of this.rheostats) {
+        if (r.x + 90 >= viewLeft && r.x - 90 <= viewRight) {
+          r.render(ctx, glowQuality);
+        }
+      }
+
+      if (this.exitGate.x + this.exitGate.width >= viewLeft && this.exitGate.x <= viewRight) {
+        this.exitGate.render(ctx, glowQuality);
+      }
+
       this.player.render(ctx, glowQuality);
 
       if (this._failureTimer > 0) {

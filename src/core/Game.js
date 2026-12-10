@@ -31,6 +31,7 @@
 
     this._fpsFrames = 0;
     this._fpsTimer = 0;
+    this._telemetryTimer = 0;
     this.currentFps = 60;
       this._onFpsUpdate = null;
       this._onTelemetryUpdate = null;
@@ -118,7 +119,11 @@
         this.scene
       );
       if (this.state === GAME_STATE.PLAYING && this.scene && this._onTelemetryUpdate) {
-        this._onTelemetryUpdate(this.scene.getTelemetry());
+        this._telemetryTimer += frameDelta;
+        if (this._telemetryTimer >= 0.066) {
+          this._telemetryTimer = 0;
+          this._onTelemetryUpdate(this.scene.getTelemetry());
+        }
       }
       this._trackFps(frameDelta);
       this.input.endFrame();
@@ -166,11 +171,15 @@
     }
   }
 
-  destroy() {
-    if (this._rafId) cancelAnimationFrame(this._rafId);
-    this.input.detach();
-    this.renderer.destroy();
-  }
+    destroy() {
+      if (this._rafId) cancelAnimationFrame(this._rafId);
+      if (this.scene && typeof this.scene.destroy === 'function') {
+        this.scene.destroy();
+      }
+      this.input.detach();
+      this.renderer.destroy();
+      this.audio.destroy();
+    }
 }
 
   FR.GAME_STATE = GAME_STATE;

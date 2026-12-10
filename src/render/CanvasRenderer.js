@@ -25,6 +25,10 @@
       this._width = window.innerWidth;
       this._height = window.innerHeight;
       this._dpr = 1;
+      this._cachedEnvKey = null;
+      this._cachedBgGrad = null;
+      this._cachedFogGrad = null;
+      this._cachedBenchGrad = null;
 
       this._particles = this._createDustMotes(48);
       this._tubes = [
@@ -59,7 +63,7 @@
       const rect = this._canvas.getBoundingClientRect();
       const sx = clientX - rect.left;
       const sy = clientY - rect.top;
-      const scale = Math.max(this._width / LOGICAL_WIDTH, this._height / LOGICAL_HEIGHT);
+      const scale = Math.min(this._width / LOGICAL_WIDTH, this._height / LOGICAL_HEIGHT);
       const offsetX = (this._width - LOGICAL_WIDTH * scale) * 0.5;
       const offsetY = (this._height - LOGICAL_HEIGHT * scale) * 0.5;
 
@@ -111,12 +115,17 @@
       ctx.fillStyle = '#07090b';
       ctx.fillRect(0, 0, this._width, this._height);
 
-      const scale = Math.max(this._width / LOGICAL_WIDTH, this._height / LOGICAL_HEIGHT);
+      const scale = Math.min(this._width / LOGICAL_WIDTH, this._height / LOGICAL_HEIGHT);
       const offsetX = (this._width - LOGICAL_WIDTH * scale) * 0.5;
       const offsetY = (this._height - LOGICAL_HEIGHT * scale) * 0.5;
 
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
+
+      // Clip cleanly to the 1280x720 16:9 stage so letterbox margins remain crisp
+      ctx.beginPath();
+      ctx.rect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.clip();
 
       this._drawLabBackdrop(ctx, timeSeconds, env, glowQuality, camX);
       this._drawIndustrialBench(ctx, env);
@@ -154,12 +163,38 @@
       ctx.restore();
     }
 
-    _drawLabBackdrop(ctx, time, env, glowQuality, camX) {
+    _ensureEnvGradients(env) {
+      const key = `${env.bgCenter}|${env.accentHex}`;
+      if (this._cachedEnvKey === key) return;
+      this._cachedEnvKey = key;
+
+      const ctx = this._ctx;
       const bgGrad = ctx.createRadialGradient(640, 320, 60, 640, 360, 780);
       bgGrad.addColorStop(0, env.bgCenter);
       bgGrad.addColorStop(0.55, env.bgMid);
       bgGrad.addColorStop(1, env.bgEdge);
-      ctx.fillStyle = bgGrad;
+      this._cachedBgGrad = bgGrad;
+
+      const [ar, ag, ab] = env.accentRgb;
+      const fogGrad = ctx.createLinearGradient(0, 520, 0, LOGICAL_HEIGHT);
+      fogGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      fogGrad.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.035)`);
+      fogGrad.addColorStop(1, 'rgba(5, 7, 10, 0.22)');
+      this._cachedFogGrad = fogGrad;
+
+      if (!this._cachedBenchGrad) {
+        const benchY = 580;
+        const metalGrad = ctx.createLinearGradient(0, benchY, 0, LOGICAL_HEIGHT);
+        metalGrad.addColorStop(0, '#222730');
+        metalGrad.addColorStop(0.12, '#161a20');
+        metalGrad.addColorStop(1, '#090b0e');
+        this._cachedBenchGrad = metalGrad;
+      }
+    }
+
+    _drawLabBackdrop(ctx, time, env, glowQuality, camX) {
+      this._ensureEnvGradients(env);
+      ctx.fillStyle = this._cachedBgGrad;
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
       // Far parallax layer (0.18x): blueprint grid + structural laboratory bulkheads
@@ -481,13 +516,9 @@
 
     _drawIndustrialBench(ctx, env) {
       const benchY = 580;
+      this._ensureEnvGradients(env);
 
-      const metalGrad = ctx.createLinearGradient(0, benchY, 0, LOGICAL_HEIGHT);
-      metalGrad.addColorStop(0, '#222730');
-      metalGrad.addColorStop(0.12, '#161a20');
-      metalGrad.addColorStop(1, '#090b0e');
-
-      ctx.fillStyle = metalGrad;
+      ctx.fillStyle = this._cachedBenchGrad;
       ctx.fillRect(0, benchY, LOGICAL_WIDTH, LOGICAL_HEIGHT - benchY);
 
       const [ar, ag, ab] = env.accentRgb;
@@ -613,13 +644,10 @@
     _drawAmbientFog(ctx, time, env, camX, glowQuality) {
       if (glowQuality === 'low') return;
       const [ar, ag, ab] = env.accentRgb;
+      this._ensureEnvGradients(env);
 
       ctx.save();
-      const fogGrad = ctx.createLinearGradient(0, 520, 0, LOGICAL_HEIGHT);
-      fogGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      fogGrad.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, 0.035)`);
-      fogGrad.addColorStop(1, 'rgba(5, 7, 10, 0.22)');
-      ctx.fillStyle = fogGrad;
+      ctx.fillStyle = this._cachedFogGrad;
       ctx.fillRect(0, 520, LOGICAL_WIDTH, LOGICAL_HEIGHT - 520);
 
       // Subtle drifting volumetric mist pockets

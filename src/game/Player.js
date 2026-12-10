@@ -244,12 +244,13 @@
     const style = palette.accentStyle || 'standard';
     const rarity = (this.skin && this.skin.rarity) || 'COMMON';
 
-    // Update existing particles
+    // Update existing particles (O(1) swap-and-pop removal)
     for (let i = this._particles.length - 1; i >= 0; i--) {
       const p = this._particles[i];
       p.life -= dt;
       if (p.life <= 0) {
-        this._particles.splice(i, 1);
+        this._particles[i] = this._particles[this._particles.length - 1];
+        this._particles.pop();
         continue;
       }
       p.x += p.vx * dt;

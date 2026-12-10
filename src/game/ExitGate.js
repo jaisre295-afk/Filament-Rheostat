@@ -51,12 +51,13 @@
         if (audio) audio.playRelayClick(980);
       }
 
-      // Update celebratory portal sparks
+      // Update celebratory portal sparks (O(1) swap-and-pop removal)
       for (let i = this._sparks.length - 1; i >= 0; i--) {
         const s = this._sparks[i];
         s.life -= dt;
         if (s.life <= 0) {
-          this._sparks.splice(i, 1);
+          this._sparks[i] = this._sparks[this._sparks.length - 1];
+          this._sparks.pop();
           continue;
         }
         s.x += s.vx * dt;

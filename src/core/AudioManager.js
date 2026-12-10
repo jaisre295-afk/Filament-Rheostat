@@ -294,6 +294,18 @@
         });
       });
     }
+
+    destroy() {
+      if (this._musicTimer) {
+        clearInterval(this._musicTimer);
+        this._musicTimer = null;
+      }
+      this._lastPlayed.clear();
+      if (this._ctx && this._ctx.state !== 'closed') {
+        this._ctx.close().catch(() => {});
+      }
+      this._ctx = null;
+    }
   }
 
   FR.AudioManager = AudioManager;
