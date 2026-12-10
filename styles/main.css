@@ -454,6 +454,18 @@ body {
   padding: 26px 28px;
   gap: 20px;
   overflow-y: auto;
+  animation: modal-pop 0.24s ease-out;
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-card--wide {
@@ -1055,6 +1067,40 @@ kbd {
   margin: 0;
   font-size: 0.84rem;
   line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Smooth Chamber Entry Transition Curtain */
+.overlay--transition {
+  z-index: 40;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 18, 22, 0.94) 0%, rgba(5, 7, 9, 0.98) 85%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.overlay--transition.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.transition-card {
+  width: min(520px, 92vw);
+  padding: 30px 34px;
+  text-align: center;
+}
+
+.transition-title {
+  margin: 4px 0 10px;
+  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.transition-mission {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 

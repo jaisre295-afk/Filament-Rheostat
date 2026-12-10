@@ -19,6 +19,7 @@
       this.completedTriggered = false;
       this._postOpenTimer = 0;
       this._pulsePhase = 0;
+      this._sparks = [];
     }
 
     reset() {
@@ -26,6 +27,7 @@
       this.openProgress = 0;
       this.completedTriggered = false;
       this._postOpenTimer = 0;
+      this._sparks = [];
     }
 
     intersectsPlayer(player) {
@@ -47,6 +49,36 @@
       if (!this.activated && this.intersectsPlayer(player)) {
         this.activated = true;
         if (audio) audio.playRelayClick(980);
+      }
+
+      // Update celebratory portal sparks
+      for (let i = this._sparks.length - 1; i >= 0; i--) {
+        const s = this._sparks[i];
+        s.life -= dt;
+        if (s.life <= 0) {
+          this._sparks.splice(i, 1);
+          continue;
+        }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+      }
+
+      if (this.activated) {
+        // Gently center the scientist inside the glowing airlock portal
+        const targetX = this.centerX - player.width * 0.5;
+        player.x += (targetX - player.x) * Math.min(1, 8 * dt);
+
+        if (this._sparks.length < 18) {
+          this._sparks.push({
+            x: this.centerX + (Math.random() - 0.5) * 32,
+            y: this.baseY - 8 - Math.random() * 20,
+            vx: (Math.random() - 0.5) * 30,
+            vy: -45 - Math.random() * 45,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color: Math.random() > 0.4 ? '#5bc8f8' : '#ffbe55',
+          });
+        }
       }
 
       if (this.activated && this.openProgress < 1) {
@@ -158,6 +190,18 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(this.activated ? 'OPENING' : 'EXIT', this.centerX, this.y - 6);
+
+      // Portal sparks
+      if (this._sparks.length > 0) {
+        ctx.shadowBlur = 0;
+        for (const s of this._sparks) {
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       ctx.restore();
     }

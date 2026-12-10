@@ -68,6 +68,12 @@
       hudBriefingTitle: document.getElementById('hud-briefing-title'),
       hudBriefingText: document.getElementById('hud-briefing-text'),
       btnBackMenu: document.getElementById('btn-back-menu'),
+
+      transitionCurtain: document.getElementById('transition-curtain'),
+      transitionCard: document.getElementById('transition-card'),
+      transitionKicker: document.getElementById('transition-kicker'),
+      transitionTitle: document.getElementById('transition-title'),
+      transitionMission: document.getElementById('transition-mission'),
       hudTutorial: document.getElementById('hud-tutorial'),
       hudTutorialText: document.getElementById('hud-tutorial-text'),
       btnDismissTutorial: document.getElementById('btn-dismiss-tutorial'),
@@ -97,6 +103,7 @@
     this._skinFilter = 'ALL';
     this._skinPreviewRaf = null;
     this._briefingTimer = null;
+    this._transitionTimers = [];
 
     this._bindEvents();
     this._updateMenuSkinBadge();
@@ -220,6 +227,12 @@
     if (this._els.hudMissionBriefing) {
       this._els.hudMissionBriefing.addEventListener('click', () => {
         this._hideMissionBriefing();
+      });
+    }
+
+    if (this._els.transitionCurtain) {
+      this._els.transitionCurtain.addEventListener('click', () => {
+        this._dismissTransitionCurtain();
       });
     }
 
@@ -398,7 +411,45 @@
     }
   }
 
+  _clearTransitionTimers() {
+    for (const id of this._transitionTimers) {
+      clearTimeout(id);
+    }
+    this._transitionTimers = [];
+  }
+
+  _dismissTransitionCurtain() {
+    this._clearTransitionTimers();
+    if (!this._els.transitionCurtain || this._els.transitionCurtain.hidden) return;
+    this._els.transitionCurtain.classList.remove('is-visible');
+    const t = setTimeout(() => {
+      this._els.transitionCurtain.hidden = true;
+    }, 280);
+    this._transitionTimers.push(t);
+  }
+
   _launchChamber(chamberId) {
+    const previewChamber = this._game.levels.getChamberById(chamberId);
+    if (!previewChamber || !previewChamber.unlocked) return;
+
+    this._clearTransitionTimers();
+
+    // Populate and fade in the smooth chamber entry curtain
+    if (this._els.transitionCurtain && previewChamber.environment) {
+      this._els.transitionKicker.textContent = `${previewChamber.code} // ${previewChamber.sector.toUpperCase()} · ${previewChamber.voltageTarget}`;
+      this._els.transitionTitle.textContent = previewChamber.title.toUpperCase();
+      this._els.transitionTitle.style.color = previewChamber.environment.accentHex;
+      this._els.transitionCard.style.borderColor = previewChamber.environment.accentHex;
+      this._els.transitionMission.textContent = previewChamber.mission
+        ? previewChamber.mission.briefing
+        : previewChamber.description;
+
+      this._els.transitionCurtain.hidden = false;
+      requestAnimationFrame(() => {
+        this._els.transitionCurtain.classList.add('is-visible');
+      });
+    }
+
     const chamber = this._game.startChamber(chamberId);
     if (!chamber) return;
 
@@ -416,12 +467,17 @@
     if (chamber.mission) {
       this._els.hudMissionPill.classList.remove('is-complete');
       this._els.hudMissionObjective.textContent = chamber.mission.hudObjective;
-      this._showMissionBriefing(chamber.code, chamber.mission);
     }
 
     if (this._game.scene) {
       this._updateTelemetryHUD(this._game.scene.getTelemetry());
     }
+
+    // Hold curtain briefly to show level name & mission, then fade smoothly into gameplay
+    const fadeOutTimer = setTimeout(() => {
+      this._dismissTransitionCurtain();
+    }, 1200);
+    this._transitionTimers.push(fadeOutTimer);
   }
 
   _showMissionBriefing(code, mission) {
