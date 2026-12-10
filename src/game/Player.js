@@ -80,13 +80,13 @@
 
     // Coyote time & jump buffer
     if (this.grounded) {
-      this._coyoteTimer = 0.1;
+      this._coyoteTimer = 0.12;
     } else {
       this._coyoteTimer = Math.max(0, this._coyoteTimer - dt);
     }
 
     if (jumpPressed) {
-      this._jumpBufferTimer = 0.12;
+      this._jumpBufferTimer = 0.14;
     } else {
       this._jumpBufferTimer = Math.max(0, this._jumpBufferTimer - dt);
     }
@@ -105,7 +105,6 @@
       this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * gravMult * dt);
 
     const activeBarriers = barriers.filter((b) => b.isSolid);
-    const colliders = activeBarriers.length > 0 ? platforms.concat(activeBarriers) : platforms;
 
     // Horizontal movement (own velocity + smoothly interpolated conveyor zone velocity + platform motion delta)
     let targetSurfaceVx = 0;
@@ -127,7 +126,8 @@
 
     const moveDx = (this.vx + this._currentSurfaceVx) * dt + carryDx;
     this.x += moveDx;
-    this._resolveHorizontalCollisions(colliders, moveDx);
+    // Only solid active barriers block horizontally so climbing onto elevated platforms never snags
+    this._resolveHorizontalCollisions(activeBarriers, moveDx);
 
     // Clamp to world stage bounds
     if (this.x < 16) {
@@ -138,9 +138,10 @@
       this.vx = 0;
     }
 
-    // Vertical movement (including moving platform vertical carry)
+    // Vertical movement with swept landing check so player never falls through platforms or moving lifts
+    const prevBottom = this.y + this.height;
     this.y += this.vy * dt + carryDy;
-    this._resolveVerticalCollisions(colliders);
+    this._resolveVerticalCollisions(platforms, activeBarriers, prevBottom);
 
     // Respawn if fallen below bench
     if (this.y > 760) {
@@ -184,24 +185,51 @@
     }
   }
 
-  _resolveVerticalCollisions(platforms) {
+  _resolveVerticalCollisions(platforms, activeBarriers, prevBottom) {
     this.grounded = false;
     this.standingPlatform = null;
 
-    for (const p of platforms) {
+    // 1. One-way top-surface landing for platforms & moving conveyors (swept prevBottom check)
+    if (this.vy >= 0) {
+      let bestTop = Infinity;
+      let bestPlatform = null;
+
+      for (const p of platforms) {
+        if (this.x < p.right && this.x + this.width > p.left) {
+          const liftTolerance = Math.abs(p.deltaY || 0) + 8;
+          const currBottom = this.y + this.height;
+          if (prevBottom <= p.top + liftTolerance && currBottom >= p.top) {
+            if (p.top < bestTop) {
+              bestTop = p.top;
+              bestPlatform = p;
+            }
+          }
+        }
+      }
+
+      if (bestPlatform) {
+        this.y = bestPlatform.top - this.height;
+        this.vy = 0;
+        this.grounded = true;
+        this.standingPlatform = bestPlatform;
+      }
+    }
+
+    // 2. Full solid vertical collision for active RED barriers
+    for (const b of activeBarriers) {
       if (
-        this.x < p.right &&
-        this.x + this.width > p.left &&
-        this.y < p.bottom &&
-        this.y + this.height > p.top
+        this.x < b.right &&
+        this.x + this.width > b.left &&
+        this.y < b.bottom &&
+        this.y + this.height > b.top
       ) {
         if (this.vy >= 0) {
-          this.y = p.top - this.height;
+          this.y = b.top - this.height;
           this.vy = 0;
           this.grounded = true;
-          this.standingPlatform = p;
+          this.standingPlatform = b;
         } else if (this.vy < 0) {
-          this.y = p.bottom;
+          this.y = b.bottom;
           this.vy = 0;
         }
       }
