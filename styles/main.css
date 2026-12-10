@@ -327,12 +327,21 @@ body {
   letter-spacing: 0.03em;
 }
 
+.brand-filament-bar {
+  width: min(240px, 60%);
+  height: 2px;
+  margin: 4px 0 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--tungsten-amber) 30%, var(--tungsten-core) 50%, var(--tungsten-amber) 70%, transparent 100%);
+  box-shadow: 0 0 14px var(--tungsten-glow);
+}
+
 .menu-actions {
-  width: min(390px, 100%);
-  padding: 24px;
+  width: min(410px, 100%);
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .menu-footer {
@@ -340,15 +349,19 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(14, 17, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  opacity: 0.85;
 }
 
 /* Buttons */
 .lab-btn {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -365,6 +378,29 @@ body {
   letter-spacing: 0.08em;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.lab-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.45s ease;
+  pointer-events: none;
+}
+
+.lab-btn:hover::after,
+.lab-btn:focus-visible::after {
+  transform: translateX(110%);
+}
+
+.lab-btn__icon {
+  font-size: 0.95rem;
+  color: var(--brass-bright);
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .lab-btn:hover,
@@ -552,8 +588,42 @@ body {
 }
 
 input[type='range'] {
-  accent-color: var(--tungsten-amber);
-  width: 140px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 155px;
+  height: 6px;
+  border-radius: 999px;
+  background: #0b0d10;
+  border: 1px solid #343b46;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--tungsten-core) 0%, var(--tungsten-amber) 70%, var(--tungsten-deep) 100%);
+  border: 1.5px solid #121519;
+  box-shadow: 0 0 10px var(--tungsten-glow);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 0 14px var(--tungsten-amber);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--tungsten-core) 0%, var(--tungsten-amber) 70%, var(--tungsten-deep) 100%);
+  border: 1.5px solid #121519;
+  box-shadow: 0 0 10px var(--tungsten-glow);
   cursor: pointer;
 }
 
@@ -564,13 +634,51 @@ input[type='range'] {
   border-radius: 5px;
   padding: 6px 10px;
   font-size: 0.76rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.lab-select:hover,
+.lab-select:focus-visible {
+  outline: none;
+  border-color: var(--tungsten-amber);
 }
 
 .lab-toggle {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--tungsten-amber);
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d1014;
+  border: 1px solid #3c434f;
   cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lab-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #6c7582;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lab-toggle:checked {
+  background: rgba(255, 157, 46, 0.22);
+  border-color: var(--tungsten-amber);
+  box-shadow: 0 0 12px rgba(255, 157, 46, 0.22);
+}
+
+.lab-toggle:checked::after {
+  transform: translateX(20px);
+  background: var(--tungsten-core);
+  box-shadow: 0 0 8px var(--tungsten-amber);
 }
 
 .controls-legend {

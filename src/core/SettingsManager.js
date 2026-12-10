@@ -9,6 +9,7 @@
     glowQuality: 'high', // 'high' | 'medium' | 'low'
     screenShake: true,
     showFps: false,
+    scanlines: true,
   });
 
   /**

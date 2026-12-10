@@ -14,6 +14,8 @@
 
       mainMenu: document.getElementById('main-menu'),
       btnPlay: document.getElementById('btn-play'),
+      menuPlayMeta: document.getElementById('menu-play-meta'),
+      menuProgressSummary: document.getElementById('menu-progress-summary'),
       btnChambers: document.getElementById('btn-chambers'),
       btnSkins: document.getElementById('btn-skins'),
       menuSkinMeta: document.getElementById('menu-skin-meta'),
@@ -54,6 +56,8 @@
       glowQuality: document.getElementById('setting-glow-quality'),
       screenShake: document.getElementById('setting-screen-shake'),
       showFps: document.getElementById('setting-show-fps'),
+      scanlines: document.getElementById('setting-scanlines'),
+      crtVignette: document.querySelector('.crt-vignette'),
 
       chamberHud: document.getElementById('chamber-hud'),
       hudChamberCode: document.getElementById('hud-chamber-code'),
@@ -156,7 +160,7 @@
 
     this._els.btnPlay.addEventListener('click', () => {
       unlockAndClick(760);
-      this._launchChamber(1);
+      this._launchChamber(this._getCurrentChamberId());
     });
 
     this._els.btnChambers.addEventListener('click', () => {
@@ -327,6 +331,13 @@
       this._game.settings.update({ showFps: e.target.checked });
     });
 
+    if (this._els.scanlines) {
+      this._els.scanlines.addEventListener('change', (e) => {
+        unlockAndClick(600);
+        this._game.settings.update({ scanlines: e.target.checked });
+      });
+    }
+
     // Global Escape key handling for modals and HUD
     window.addEventListener('keydown', (e) => {
       if (e.code !== 'Escape') return;
@@ -369,6 +380,13 @@
     this._els.screenShake.checked = cfg.screenShake;
     this._els.showFps.checked = cfg.showFps;
     this._els.hudFps.hidden = !cfg.showFps;
+
+    if (this._els.scanlines) {
+      this._els.scanlines.checked = cfg.scanlines !== false;
+    }
+    if (this._els.crtVignette) {
+      this._els.crtVignette.hidden = cfg.scanlines === false;
+    }
   }
 
   _renderChambersGrid() {
@@ -659,10 +677,32 @@
     }
   }
 
+  _getCurrentChamberId() {
+    const chambers = this._game.levels.getChambers();
+    const current =
+      chambers.find((c) => c.unlocked && !c.completed) ||
+      chambers.filter((c) => c.unlocked).slice(-1)[0] ||
+      chambers[0];
+    return current ? current.id : 1;
+  }
+
   _updateMenuSkinBadge() {
     const equipped = this._game.skins.getEquippedSkin();
     if (this._els.menuSkinMeta && equipped) {
       this._els.menuSkinMeta.textContent = equipped.name.toUpperCase();
+    }
+
+    const chambers = this._game.levels.getChambers();
+    const cleared = chambers.filter((c) => c.completed).length;
+    const totalStars = this._game.levels.getTotalStars();
+    const unlockedSuits = this._game.skins.getSkins().filter((s) => s.unlocked).length;
+    const totalSuits = this._game.skins.getSkins().length;
+
+    if (this._els.menuPlayMeta) {
+      this._els.menuPlayMeta.textContent = `CH-${String(this._getCurrentChamberId()).padStart(2, '0')}`;
+    }
+    if (this._els.menuProgressSummary) {
+      this._els.menuProgressSummary.textContent = `${cleared}/${chambers.length} CLEARED · ★ ${totalStars}/${chambers.length * 3} · ${unlockedSuits}/${totalSuits} SUITS`;
     }
   }
 

@@ -50,12 +50,13 @@
         <header class="menu-header">
           <div class="plate-tag">
             <span class="status-led status-led--amber"></span>
-            <span class="mono">LAB UNIT 04 // THERMIONIC BENCH</span>
+            <span class="mono">LAB UNIT 04 // THERMIONIC BENCH · 6.3V AC</span>
           </div>
           <h1 class="brand-title">
             <span class="brand-title__top">FILAMENT</span>
             <span class="brand-title__bottom">RHEOSTAT</span>
           </h1>
+          <div class="brand-filament-bar" aria-hidden="true"></div>
           <p class="brand-subtitle">
             Precision 2D Platformer · High-Voltage Vacuum-Tube Research Facility
           </p>
@@ -70,31 +71,30 @@
           <button id="btn-play" class="lab-btn lab-btn--primary" type="button">
             <span class="lab-btn__filament" aria-hidden="true"></span>
             <span class="lab-btn__label">PLAY</span>
-            <span class="lab-btn__meta mono">CHAMBER 01</span>
+            <span id="menu-play-meta" class="lab-btn__meta mono">CH-01</span>
           </button>
 
           <button id="btn-chambers" class="lab-btn" type="button">
+            <span class="lab-btn__icon mono" aria-hidden="true">⊞</span>
             <span class="lab-btn__label">CHAMBERS</span>
             <span class="lab-btn__meta mono">10 SECTORS</span>
           </button>
 
           <button id="btn-skins" class="lab-btn" type="button">
+            <span class="lab-btn__icon mono" aria-hidden="true">◈</span>
             <span class="lab-btn__label">SUIT BAY</span>
-            <span id="menu-skin-meta" class="lab-btn__meta mono">LAB COAT</span>
+            <span id="menu-skin-meta" class="lab-btn__meta mono">CLASSIC LAB</span>
           </button>
 
           <button id="btn-settings" class="lab-btn" type="button">
+            <span class="lab-btn__icon mono" aria-hidden="true">⚙</span>
             <span class="lab-btn__label">SETTINGS</span>
             <span class="lab-btn__meta mono">CALIBRATION</span>
           </button>
         </nav>
 
         <footer class="menu-footer mono">
-          <span>HEATER: 6.3V AC</span>
-          <span>·</span>
-          <span>10-CHAMBER ARCHITECTURE READY</span>
-          <span>·</span>
-          <span>v0.1.0 FOUNDATION</span>
+          <span id="menu-progress-summary">0/10 CLEARED · ★ 0/30 · 1/14 SUITS</span>
         </footer>
       </div>
     </main>
@@ -208,7 +208,7 @@
             </label>
 
             <label class="setting-row">
-              <span class="setting-row__label">Music &amp; Lab Ambience</span>
+              <span class="setting-row__label">Background Music &amp; Ambience</span>
               <div class="setting-row__control">
                 <input id="setting-ambience-vol" type="range" min="0" max="100" value="65" />
                 <span id="val-ambience-vol" class="mono setting-val">65%</span>
@@ -251,6 +251,11 @@
             <label class="setting-row setting-row--toggle">
               <span class="setting-row__label">Oscilloscope FPS Readout</span>
               <input id="setting-show-fps" type="checkbox" class="lab-toggle" />
+            </label>
+
+            <label class="setting-row setting-row--toggle">
+              <span class="setting-row__label">CRT Scanline Vignette</span>
+              <input id="setting-scanlines" type="checkbox" class="lab-toggle" checked />
             </label>
           </div>
 
