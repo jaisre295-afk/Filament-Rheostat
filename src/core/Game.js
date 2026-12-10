@@ -18,6 +18,7 @@
       this.audio = new FR.AudioManager(this.settings);
       this.loader = new FR.AssetLoader();
       this.levels = new FR.LevelManager();
+      this.skins = new FR.SkinManager(this.levels);
       this.renderer = new FR.CanvasRenderer(canvas, this.settings);
 
     this.state = GAME_STATE.LOADING;
@@ -59,7 +60,7 @@
     const chamber = this.levels.loadChamber(chamberId);
     if (!chamber) return null;
 
-      this.scene = new FR.PrototypeScene(chamberId);
+      this.scene = new FR.PrototypeScene(chamberId, this.skins.getEquippedSkin());
     this.state = GAME_STATE.PLAYING;
     return chamber;
   }

@@ -78,6 +78,11 @@
             <span class="lab-btn__meta mono">10 SECTORS</span>
           </button>
 
+          <button id="btn-skins" class="lab-btn" type="button">
+            <span class="lab-btn__label">SUIT BAY</span>
+            <span id="menu-skin-meta" class="lab-btn__meta mono">LAB COAT</span>
+          </button>
+
           <button id="btn-settings" class="lab-btn" type="button">
             <span class="lab-btn__label">SETTINGS</span>
             <span class="lab-btn__meta mono">CALIBRATION</span>
@@ -114,6 +119,47 @@
 
         <div id="chambers-grid" class="chambers-grid" role="list">
           <!-- Populated dynamically from levelManifest.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Suit Bay / Scientist Skins Overlay -->
+    <section id="skins-modal" class="overlay overlay--modal" aria-label="Suit Bay" hidden>
+      <div class="lab-panel modal-card modal-card--wide">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <header class="modal-header">
+          <div>
+            <div class="mono modal-kicker">THERMIONIC LOCKER // COSMETIC SUITS</div>
+            <h2 class="modal-title">SUIT BAY</h2>
+          </div>
+          <button id="btn-close-skins" class="icon-btn mono" type="button" aria-label="Close Suit Bay">
+            ESC · CLOSE
+          </button>
+        </header>
+
+        <div class="skins-layout">
+          <div class="skin-preview-panel">
+            <div class="skin-preview-stage">
+              <canvas id="skin-preview-canvas" width="140" height="140" aria-label="Scientist Suit Preview"></canvas>
+            </div>
+            <div class="skin-preview-info">
+              <div id="skin-preview-subtitle" class="mono modal-kicker">STANDARD ISSUE</div>
+              <h3 id="skin-preview-name" class="skin-preview-title">Series IV Lab Coat</h3>
+              <p id="skin-preview-desc" class="skin-preview-desc"></p>
+              <div id="skin-preview-req" class="mono skin-preview-req"></div>
+            </div>
+            <button id="btn-equip-skin" class="lab-btn lab-btn--primary" type="button">
+              <span class="lab-btn__label">EQUIPPED</span>
+            </button>
+          </div>
+
+          <div id="skins-grid" class="skins-grid" role="list">
+            <!-- Populated dynamically from SkinManager.js -->
+          </div>
         </div>
       </div>
     </section>
@@ -314,6 +360,7 @@
   <script defer src="./src/levels/levelManifest.js"></script>
   <script defer src="./src/levels/levelDesigns.js"></script>
   <script defer src="./src/levels/LevelManager.js"></script>
+  <script defer src="./src/core/SkinManager.js"></script>
   <script defer src="./src/render/CanvasRenderer.js"></script>
   <script defer src="./src/game/Platform.js"></script>
   <script defer src="./src/game/Rheostat.js"></script>

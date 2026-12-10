@@ -7,7 +7,7 @@
    * conveyor belts, laser barriers, glass anode hazards, and the exit gate.
    */
   class PrototypeScene {
-    constructor(chamberId = 1) {
+    constructor(chamberId = 1, skin = null) {
       this.chamberId = chamberId;
       this.tutorial = new FR.TutorialSystem(chamberId);
 
@@ -62,7 +62,7 @@
       this.hazards = design.hazards.map((cfg) => new FR.GlassAnodeHazard(cfg));
       this.checkpoints = (design.checkpoints || []).map((cfg) => new FR.Checkpoint(cfg));
       this.exitGate = new FR.ExitGate(design.exitGate);
-      this.player = new FR.Player(design.spawn);
+      this.player = new FR.Player({ ...design.spawn, skin });
 
       this.completed = false;
       this._failureTimer = 0;

@@ -15,11 +15,23 @@
       mainMenu: document.getElementById('main-menu'),
       btnPlay: document.getElementById('btn-play'),
       btnChambers: document.getElementById('btn-chambers'),
+      btnSkins: document.getElementById('btn-skins'),
+      menuSkinMeta: document.getElementById('menu-skin-meta'),
       btnSettings: document.getElementById('btn-settings'),
 
       chambersModal: document.getElementById('chambers-modal'),
       chambersGrid: document.getElementById('chambers-grid'),
       btnCloseChambers: document.getElementById('btn-close-chambers'),
+
+      skinsModal: document.getElementById('skins-modal'),
+      skinsGrid: document.getElementById('skins-grid'),
+      btnCloseSkins: document.getElementById('btn-close-skins'),
+      skinPreviewCanvas: document.getElementById('skin-preview-canvas'),
+      skinPreviewSubtitle: document.getElementById('skin-preview-subtitle'),
+      skinPreviewName: document.getElementById('skin-preview-name'),
+      skinPreviewDesc: document.getElementById('skin-preview-desc'),
+      skinPreviewReq: document.getElementById('skin-preview-req'),
+      btnEquipSkin: document.getElementById('btn-equip-skin'),
 
       settingsModal: document.getElementById('settings-modal'),
       btnCloseSettings: document.getElementById('btn-close-settings'),
@@ -57,8 +69,10 @@
     };
 
     this._completedChamberId = 1;
+    this._previewSkinId = this._game.skins.getEquippedSkin().id;
 
     this._bindEvents();
+    this._updateMenuSkinBadge();
     this._syncSettingsUI(this._game.settings.getAll());
     this._game.settings.subscribe((cfg) => this._syncSettingsUI(cfg));
     this._game.setFpsListener((fps) => {
@@ -86,7 +100,9 @@
     this._els.chamberHud.hidden = true;
     this._els.settingsModal.hidden = true;
     this._els.chambersModal.hidden = true;
+    this._els.skinsModal.hidden = true;
     this._els.completionModal.hidden = true;
+    this._updateMenuSkinBadge();
   }
 
   _bindEvents() {
@@ -109,6 +125,26 @@
     this._els.btnCloseChambers.addEventListener('click', () => {
       unlockAndClick(520);
       this._els.chambersModal.hidden = true;
+    });
+
+    this._els.btnSkins.addEventListener('click', () => {
+      unlockAndClick(640);
+      this._previewSkinId = this._game.skins.getEquippedSkin().id;
+      this._renderSkinsModal();
+      this._els.skinsModal.hidden = false;
+    });
+
+    this._els.btnCloseSkins.addEventListener('click', () => {
+      unlockAndClick(520);
+      this._els.skinsModal.hidden = true;
+    });
+
+    this._els.btnEquipSkin.addEventListener('click', () => {
+      if (this._game.skins.equip(this._previewSkinId)) {
+        unlockAndClick(780);
+        this._renderSkinsModal();
+        this._updateMenuSkinBadge();
+      }
     });
 
     this._els.btnSettings.addEventListener('click', () => {
@@ -200,6 +236,9 @@
       } else if (!this._els.chambersModal.hidden) {
         unlockAndClick(520);
         this._els.chambersModal.hidden = true;
+      } else if (!this._els.skinsModal.hidden) {
+        unlockAndClick(520);
+        this._els.skinsModal.hidden = true;
       } else if (!this._els.chamberHud.hidden) {
         unlockAndClick(520);
         this._game.returnToMenu();
@@ -271,6 +310,7 @@
 
     this._els.mainMenu.hidden = true;
     this._els.chambersModal.hidden = true;
+    this._els.skinsModal.hidden = true;
     this._els.settingsModal.hidden = true;
     this._els.completionModal.hidden = true;
     this._els.chamberHud.hidden = false;
@@ -320,6 +360,87 @@
     } else {
       this._els.hudTutorial.hidden = true;
     }
+  }
+
+  _updateMenuSkinBadge() {
+    const equipped = this._game.skins.getEquippedSkin();
+    if (this._els.menuSkinMeta && equipped) {
+      this._els.menuSkinMeta.textContent = equipped.name.toUpperCase();
+    }
+  }
+
+  _renderSkinsModal() {
+    const skins = this._game.skins.getSkins();
+    const previewSkin = skins.find((s) => s.id === this._previewSkinId) || skins[0];
+
+    this._els.skinsGrid.innerHTML = '';
+    for (const skin of skins) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'skin-card';
+      if (skin.id === previewSkin.id) card.classList.add('is-selected');
+      if (!skin.unlocked) card.classList.add('is-locked');
+      card.setAttribute('role', 'listitem');
+
+      const statusText = skin.equipped
+        ? 'EQUIPPED'
+        : skin.unlocked
+          ? 'UNLOCKED'
+          : `LOCKED · ${skin.progressCount}/${skin.requiredCompleted}`;
+
+      card.innerHTML = `
+        <div class="skin-card__swatch">
+          <span class="skin-swatch-dot" style="background: ${skin.palette.torso}"></span>
+          <span class="skin-swatch-dot" style="background: ${skin.palette.visor}"></span>
+          <span class="skin-swatch-dot" style="background: ${skin.palette.filament}"></span>
+        </div>
+        <div class="skin-card__name">${skin.name}</div>
+        <div class="skin-card__status mono">${statusText}</div>
+      `;
+
+      card.addEventListener('click', () => {
+        this._game.audio.unlock();
+        this._game.audio.playRelayClick(640);
+        this._previewSkinId = skin.id;
+        this._renderSkinsModal();
+      });
+
+      this._els.skinsGrid.appendChild(card);
+    }
+
+    // Update preview panel
+    this._els.skinPreviewSubtitle.textContent = previewSkin.subtitle.toUpperCase();
+    this._els.skinPreviewName.textContent = previewSkin.name;
+    this._els.skinPreviewDesc.textContent = previewSkin.description;
+
+    if (previewSkin.unlocked) {
+      this._els.skinPreviewReq.textContent = previewSkin.equipped
+        ? 'STATUS: CURRENTLY EQUIPPED'
+        : 'STATUS: UNLOCKED · READY TO EQUIP';
+      this._els.btnEquipSkin.disabled = previewSkin.equipped;
+      this._els.btnEquipSkin.querySelector('.lab-btn__label').textContent = previewSkin.equipped
+        ? 'EQUIPPED'
+        : 'EQUIP SUIT';
+    } else {
+      this._els.skinPreviewReq.textContent = `UNLOCK: CLEAR ${previewSkin.requiredCompleted} CHAMBERS (${previewSkin.progressCount}/${previewSkin.requiredCompleted})`;
+      this._els.btnEquipSkin.disabled = true;
+      this._els.btnEquipSkin.querySelector('.lab-btn__label').textContent = 'LOCKED';
+    }
+
+    this._drawSkinPreview(previewSkin);
+  }
+
+  _drawSkinPreview(skin) {
+    const canvas = this._els.skinPreviewCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(canvas.width * 0.5, canvas.height * 0.5 + 4);
+    ctx.scale(2.0, 2.0);
+    FR.Player.drawScientist(ctx, skin.palette, 0, this._game.settings.get('glowQuality'));
+    ctx.restore();
   }
 }
 

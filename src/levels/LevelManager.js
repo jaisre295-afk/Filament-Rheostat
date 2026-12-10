@@ -44,6 +44,10 @@
     return this.getChambers().find((c) => c.id === id) || null;
   }
 
+  getCompletedCount() {
+    return this._progress.completedIds.length;
+  }
+
   loadChamber(id) {
     const chamber = this.getChamberById(id);
     if (!chamber || !chamber.unlocked) {

@@ -1,17 +1,31 @@
 (function (FR) {
+  const DEFAULT_PALETTE = Object.freeze({
+    torso: '#d6d2c9',
+    torsoBorder: '#474f5c',
+    strap: '#9c7a44',
+    helmet: '#252b34',
+    helmetTrim: '#8d6e3f',
+    visor: '#5bc8f8',
+    filament: '#ffbe55',
+    filamentGlow: '#ff9d2e',
+    legs: '#1b2028',
+    accentStyle: 'standard',
+  });
+
   /**
    * Futuristic laboratory scientist character with smooth platformer physics,
    * coyote time, jump buffering, and conveyor surface velocity inheritance.
    */
   class Player {
-  constructor({ x, y }) {
-    this.initialSpawnX = x;
-    this.initialSpawnY = y;
-    this.spawnX = x;
-    this.spawnY = y;
+    constructor({ x, y, skin = null }) {
+      this.initialSpawnX = x;
+      this.initialSpawnY = y;
+      this.spawnX = x;
+      this.spawnY = y;
 
-    this.width = 30;
-    this.height = 52;
+      this.width = 30;
+      this.height = 52;
+      this.skin = skin;
 
     this.x = x;
     this.y = y;
@@ -191,79 +205,106 @@
     }
   }
 
-  render(ctx, glowQuality = 'high') {
-    const cx = this.x + this.width * 0.5;
-    const cy = this.y + this.height * 0.5;
-    const stride = this.grounded ? Math.sin(this._walkCycle) * 5 : 4;
+    render(ctx, glowQuality = 'high') {
+      const cx = this.x + this.width * 0.5;
+      const cy = this.y + this.height * 0.5;
+      const stride = this.grounded ? Math.sin(this._walkCycle) * 5 : 4;
+      const palette = (this.skin && this.skin.palette) || DEFAULT_PALETTE;
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(this.facing, 1);
-
-    // Backpack mini vacuum-tube cell
-    ctx.fillStyle = '#222730';
-    ctx.strokeStyle = '#6f5732';
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(-16, -10, 7, 20);
-    ctx.strokeRect(-16, -10, 7, 20);
-
-    // Glowing tungsten filament inside backpack
-    ctx.save();
-    ctx.fillStyle = '#ffbe55';
-    if (glowQuality !== 'low') {
-      ctx.shadowColor = '#ff9d2e';
-      ctx.shadowBlur = 10;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(this.facing, 1);
+      Player.drawScientist(ctx, palette, stride, glowQuality);
+      ctx.restore();
     }
-    ctx.fillRect(-14, -6, 3, 12);
-    ctx.restore();
 
-    // Legs
-    ctx.strokeStyle = '#1b2028';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-4, 12);
-    ctx.lineTo(-4 - stride, 24);
-    ctx.moveTo(4, 12);
-    ctx.lineTo(4 + stride, 24);
-    ctx.stroke();
+    static drawScientist(ctx, palette = DEFAULT_PALETTE, stride = 0, glowQuality = 'high') {
+      // Backpack mini vacuum-tube cell
+      ctx.fillStyle = palette.helmet;
+      ctx.strokeStyle = palette.helmetTrim;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-16, -10, 7, 20);
+      ctx.strokeRect(-16, -10, 7, 20);
 
-    // Futuristic lab coat / exosuit torso
-    ctx.fillStyle = '#d6d2c9';
-    ctx.strokeStyle = '#474f5c';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-10, -10, 20, 24, 5);
-    ctx.fill();
-    ctx.stroke();
+      // Glowing filament inside backpack
+      ctx.save();
+      ctx.fillStyle = palette.filament;
+      if (glowQuality !== 'low') {
+        ctx.shadowColor = palette.filamentGlow;
+        ctx.shadowBlur = 10;
+      }
+      ctx.fillRect(-14, -6, 3, 12);
+      if (palette.accentStyle === 'prime') {
+        ctx.fillRect(-10, -4, 2, 8);
+      }
+      ctx.restore();
 
-    // Brass chest regulator strap
-    ctx.fillStyle = '#9c7a44';
-    ctx.fillRect(-9, 1, 18, 4);
+      // Legs
+      ctx.strokeStyle = palette.legs;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4, 12);
+      ctx.lineTo(-4 - stride, 24);
+      ctx.moveTo(4, 12);
+      ctx.lineTo(4 + stride, 24);
+      ctx.stroke();
 
-    // Helmet & cathode-cyan visor
-    ctx.fillStyle = '#252b34';
-    ctx.strokeStyle = '#8d6e3f';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, -17, 10, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      // Futuristic lab coat / exosuit torso
+      ctx.fillStyle = palette.torso;
+      ctx.strokeStyle = palette.torsoBorder;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-10, -10, 20, 24, 5);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.save();
-    ctx.fillStyle = '#5bc8f8';
-    if (glowQuality !== 'low') {
-      ctx.shadowColor = '#5bc8f8';
-      ctx.shadowBlur = 8;
+      // Suit-specific glowing chest/shoulder detail
+      ctx.fillStyle = palette.strap;
+      if (palette.accentStyle === 'twin_arc') {
+        ctx.fillRect(-9, -2, 18, 2.5);
+        ctx.fillRect(-9, 3, 18, 2.5);
+      } else if (palette.accentStyle === 'hazmat') {
+        ctx.fillRect(-9, 0, 18, 5);
+        ctx.fillStyle = palette.helmetTrim;
+        ctx.fillRect(-8, -8, 16, 3);
+      } else if (palette.accentStyle === 'phosphor') {
+        ctx.fillRect(-9, 1, 18, 3);
+        ctx.fillRect(-2, -6, 4, 14);
+      } else if (palette.accentStyle === 'prime') {
+        ctx.fillRect(-9, 0, 18, 4);
+        ctx.fillRect(-8, -8, 16, 2.5);
+      } else {
+        ctx.fillRect(-9, 1, 18, 4);
+      }
+
+      // Helmet & visor
+      ctx.fillStyle = palette.helmet;
+      ctx.strokeStyle = palette.helmetTrim;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -17, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Prime suit crown crest
+      if (palette.accentStyle === 'prime') {
+        ctx.fillStyle = palette.helmetTrim;
+        ctx.fillRect(-4, -29, 8, 3);
+      }
+
+      ctx.save();
+      ctx.fillStyle = palette.visor;
+      if (glowQuality !== 'low') {
+        ctx.shadowColor = palette.visor;
+        ctx.shadowBlur = 8;
+      }
+      ctx.beginPath();
+      ctx.roundRect(1, -21, 9, 7, 3);
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.beginPath();
-    ctx.roundRect(1, -21, 9, 7, 3);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.restore();
   }
-}
 
   FR.Player = Player;
 })(window.FR = window.FR || {});
