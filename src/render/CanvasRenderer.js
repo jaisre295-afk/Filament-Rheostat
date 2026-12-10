@@ -14,7 +14,7 @@
 
   /**
    * Responsive high-DPI 2D Canvas renderer for the vacuum-tube laboratory scene
-   * and active chamber stage.
+   * with multi-layer parallax structures, glowing panels, cables, and chamber motifs.
    */
   class CanvasRenderer {
     constructor(canvas, settingsManager) {
@@ -28,10 +28,11 @@
 
       this._particles = this._createDustMotes(48);
       this._tubes = [
-        { x: 165, y: 410, scale: 1.05, phase: 0.2, voltage: 6.3 },
-        { x: 285, y: 445, scale: 0.82, phase: 1.7, voltage: 5.8 },
-        { x: 995, y: 445, scale: 0.82, phase: 2.6, voltage: 6.1 },
-        { x: 1115, y: 410, scale: 1.05, phase: 4.1, voltage: 6.4 },
+        { x: 165, y: 410, scale: 1.0, phase: 0.2 },
+        { x: 560, y: 435, scale: 0.82, phase: 1.4 },
+        { x: 980, y: 425, scale: 0.9, phase: 2.6 },
+        { x: 1420, y: 410, scale: 1.0, phase: 3.7 },
+        { x: 1860, y: 435, scale: 0.85, phase: 4.9 },
       ];
 
       this._onResize = this.resize.bind(this);
@@ -81,7 +82,7 @@
           radius: 0.8 + Math.random() * 1.9,
           speedY: 8 + Math.random() * 18,
           driftPhase: Math.random() * Math.PI * 2,
-          alpha: 0.16 + Math.random() * 0.4,
+          alpha: 0.14 + Math.random() * 0.34,
         });
       }
       return motes;
@@ -102,6 +103,7 @@
       const ctx = this._ctx;
       const glowQuality = this._settings.get('glowQuality');
       const env = (activeChamber && activeChamber.environment) || DEFAULT_ENV;
+      const camX = scene ? scene.cameraX : 0;
 
       ctx.save();
       ctx.scale(this._dpr, this._dpr);
@@ -116,12 +118,20 @@
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      this._drawLabBackdrop(ctx, timeSeconds, env, glowQuality);
+      this._drawLabBackdrop(ctx, timeSeconds, env, glowQuality, camX);
       this._drawIndustrialBench(ctx, env);
 
+      // Near-background vacuum tube machinery (0.65x parallax)
+      const nearOffset = -(camX * 0.65);
+      ctx.save();
+      ctx.translate(nearOffset, 0);
       for (const tube of this._tubes) {
-        this._drawVacuumTube(ctx, tube, timeSeconds, glowQuality, env);
+        const screenX = tube.x + nearOffset;
+        if (screenX > -160 && screenX < LOGICAL_WIDTH + 160) {
+          this._drawVacuumTube(ctx, tube, timeSeconds, glowQuality, env);
+        }
       }
+      ctx.restore();
 
       if (state === 'PLAYING' && scene) {
         scene.render(ctx, glowQuality);
@@ -133,7 +143,7 @@
       ctx.restore();
     }
 
-    _drawLabBackdrop(ctx, time, env, glowQuality) {
+    _drawLabBackdrop(ctx, time, env, glowQuality, camX) {
       const bgGrad = ctx.createRadialGradient(640, 320, 60, 640, 360, 780);
       bgGrad.addColorStop(0, env.bgCenter);
       bgGrad.addColorStop(0.55, env.bgMid);
@@ -141,12 +151,16 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-      // Subtle schematic grid
+      // Far parallax layer (0.18x): blueprint grid + structural laboratory bulkheads
+      const farShift = (camX * 0.18) % 320;
+      const [ar, ag, ab] = env.accentRgb;
+
       ctx.strokeStyle = env.gridColor;
       ctx.lineWidth = 1;
       const step = 48;
+      const gridShift = (camX * 0.18) % step;
       ctx.beginPath();
-      for (let x = 0; x <= LOGICAL_WIDTH; x += step) {
+      for (let x = -gridShift; x <= LOGICAL_WIDTH; x += step) {
         ctx.moveTo(x, 0);
         ctx.lineTo(x, LOGICAL_HEIGHT);
       }
@@ -156,18 +170,63 @@
       }
       ctx.stroke();
 
-      // Overhead ambient light wash in chamber accent
-      if (glowQuality !== 'low') {
-        const [ar, ag, ab] = env.accentRgb;
-        const wash = ctx.createRadialGradient(640, 90, 20, 640, 220, 520);
-        wash.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0.08)`);
-        wash.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = wash;
-        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      // Repeating far-wall steel bulkhead pillars & atmospheric light shafts
+      for (let bx = -farShift; bx < LOGICAL_WIDTH + 320; bx += 320) {
+        ctx.fillStyle = 'rgba(12, 15, 20, 0.55)';
+        ctx.fillRect(bx, 58, 34, 522);
+        ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, 0.06)`;
+        ctx.fillRect(bx + 34, 58, 2, 522);
+
+        if (glowQuality !== 'low') {
+          ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, 0.032)`;
+          ctx.beginPath();
+          ctx.moveTo(bx + 70, 58);
+          ctx.lineTo(bx + 150, 58);
+          ctx.lineTo(bx + 230, 580);
+          ctx.lineTo(bx + 100, 580);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
 
-      // Chamber-specific architectural motif
+      // Mid parallax layer (0.40x): hanging cables, diagnostic panels, warning lights, & chamber motif
+      const midShift = (camX * 0.4) % 420;
+      for (let cx = -midShift; cx < LOGICAL_WIDTH + 420; cx += 420) {
+        // Catenary overhead power cable
+        ctx.strokeStyle = 'rgba(20, 24, 30, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, 58);
+        ctx.quadraticCurveTo(cx + 210, 128, cx + 420, 58);
+        ctx.stroke();
+
+        // Glowing diagnostic wall panel
+        ctx.fillStyle = 'rgba(15, 19, 25, 0.72)';
+        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.16)`;
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(cx + 155, 165, 110, 56);
+        ctx.strokeRect(cx + 155, 165, 110, 56);
+
+        // Animated telemetry bars inside panel
+        ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, 0.28)`;
+        for (let b = 0; b < 4; b++) {
+          const barW = 24 + Math.sin(time * 2.2 + b + cx * 0.01) * 18;
+          ctx.fillRect(cx + 165, 177 + b * 10, Math.max(8, barW), 4);
+        }
+
+        // Blinking ceiling warning beacon LED
+        const blink = Math.sin(time * 3.5 + cx * 0.02) > 0.25;
+        ctx.fillStyle = blink ? `rgba(${ar}, ${ag}, ${ab}, 0.65)` : 'rgba(50, 55, 65, 0.4)';
+        ctx.beginPath();
+        ctx.arc(cx + 210, 65, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Chamber-specific architectural motif (0.35x parallax)
+      ctx.save();
+      ctx.translate(-(camX * 0.35) % 640, 0);
       this._drawChamberMotif(ctx, time, env);
+      ctx.restore();
 
       // Overhead conduit pipe
       ctx.fillStyle = '#14181e';
@@ -178,47 +237,46 @@
 
     _drawChamberMotif(ctx, time, env) {
       const [ar, ag, ab] = env.accentRgb;
-      const strokeSoft = `rgba(${ar}, ${ag}, ${ab}, 0.14)`;
+      const strokeSoft = `rgba(${ar}, ${ag}, ${ab}, 0.13)`;
       const strokeMid = `rgba(${ar}, ${ag}, ${ab}, 0.22)`;
 
       ctx.save();
       switch (env.motif) {
         case 'busbars': {
-          // CH-02: Parallel copper busbar trusses & ceramic insulators
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 3;
           for (const y of [150, 210, 270]) {
             ctx.beginPath();
-            ctx.moveTo(120, y);
-            ctx.lineTo(1160, y);
+            ctx.moveTo(80, y);
+            ctx.lineTo(1800, y);
             ctx.stroke();
           }
           ctx.fillStyle = strokeSoft;
-          for (let x = 220; x <= 1060; x += 210) {
+          for (let x = 220; x <= 1660; x += 210) {
             ctx.fillRect(x - 6, 138, 12, 144);
           }
           break;
         }
         case 'oscilloscope': {
-          // CH-03: Background CRT oscilloscope trace
-          ctx.strokeStyle = strokeSoft;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(430, 120, 420, 170);
-          ctx.strokeStyle = strokeMid;
-          ctx.beginPath();
-          for (let x = 445; x <= 835; x += 6) {
-            const y = 205 + Math.sin((x - 445) * 0.035 + time * 2.5) * 42;
-            if (x === 445) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          for (const ox of [430, 1070]) {
+            ctx.strokeStyle = strokeSoft;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(ox, 120, 360, 150);
+            ctx.strokeStyle = strokeMid;
+            ctx.beginPath();
+            for (let x = ox + 15; x <= ox + 345; x += 6) {
+              const y = 195 + Math.sin((x - ox) * 0.04 + time * 2.5) * 38;
+              if (x === ox + 15) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
           }
-          ctx.stroke();
           break;
         }
         case 'louvers': {
-          // CH-04: Vertical convection shaft louvers
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 2;
-          for (let x = 420; x <= 860; x += 44) {
+          for (let x = 280; x <= 1620; x += 44) {
             ctx.beginPath();
             ctx.moveTo(x, 80);
             ctx.lineTo(x, 420);
@@ -227,36 +285,35 @@
           break;
         }
         case 'rectifiers': {
-          // CH-05: Mercury-arc rectifier domes & cooling fins
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 2;
-          for (const cx of [470, 640, 810]) {
+          for (const cx of [380, 640, 900, 1280, 1540]) {
             ctx.beginPath();
-            ctx.arc(cx, 200, 48, Math.PI, 0);
-            ctx.lineTo(cx + 48, 280);
-            ctx.lineTo(cx - 48, 280);
+            ctx.arc(cx, 200, 44, Math.PI, 0);
+            ctx.lineTo(cx + 44, 280);
+            ctx.lineTo(cx - 44, 280);
             ctx.closePath();
             ctx.stroke();
           }
           break;
         }
         case 'induction': {
-          // CH-06: Heavy induction coil rings
           ctx.strokeStyle = strokeMid;
           ctx.lineWidth = 2.5;
-          for (let y = 130; y <= 290; y += 26) {
-            ctx.beginPath();
-            ctx.ellipse(640, y, 160, 14, 0, 0, Math.PI * 2);
-            ctx.stroke();
+          for (const cx of [640, 1280]) {
+            for (let y = 130; y <= 290; y += 26) {
+              ctx.beginPath();
+              ctx.ellipse(cx, y, 150, 14, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
           }
           break;
         }
         case 'faraday': {
-          // CH-07: Geometric Faraday diamond mesh
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          for (let x = 240; x <= 1040; x += 80) {
+          for (let x = 160; x <= 1680; x += 80) {
             ctx.moveTo(x, 80);
             ctx.lineTo(x + 120, 320);
             ctx.moveTo(x + 120, 80);
@@ -266,55 +323,61 @@
           break;
         }
         case 'harmonics': {
-          // CH-08: Concentric standing-wave harmonic rings
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 1.8;
           const pulse = Math.sin(time * 1.8) * 6;
-          for (const r of [65, 110, 155, 200]) {
-            ctx.beginPath();
-            ctx.arc(640, 220, r + pulse * 0.4, 0, Math.PI * 2);
-            ctx.stroke();
+          for (const cx of [640, 1280]) {
+            for (const r of [65, 110, 155, 200]) {
+              ctx.beginPath();
+              ctx.arc(cx, 220, r + pulse * 0.4, 0, Math.PI * 2);
+              ctx.stroke();
+            }
           }
           break;
         }
         case 'manometer': {
-          // CH-09: Vacuum bell dome & U-tube manometer columns
           ctx.strokeStyle = strokeSoft;
           ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(640, 230, 135, Math.PI, 0);
-          ctx.stroke();
-          ctx.strokeRect(360, 120, 22, 200);
-          ctx.strokeRect(898, 120, 22, 200);
+          for (const cx of [640, 1280]) {
+            ctx.beginPath();
+            ctx.arc(cx, 230, 130, Math.PI, 0);
+            ctx.stroke();
+            ctx.strokeRect(cx - 260, 120, 22, 200);
+            ctx.strokeRect(cx + 238, 120, 22, 200);
+          }
           break;
         }
         case 'transformer': {
-          // CH-10: Stepped central master transformer core
           ctx.strokeStyle = strokeMid;
           ctx.lineWidth = 2;
-          for (let i = 0; i < 4; i++) {
-            const w = 280 - i * 48;
-            ctx.strokeRect(640 - w * 0.5, 110 + i * 36, w, 28);
+          for (const cx of [640, 1280]) {
+            for (let i = 0; i < 4; i++) {
+              const w = 280 - i * 48;
+              ctx.strokeRect(cx - w * 0.5, 110 + i * 36, w, 28);
+            }
           }
           break;
         }
         case 'voltmeter':
         default: {
-          // CH-01: Analog voltmeter dial & oscillating needle
           const pulse = Math.sin(time * 1.1) * 0.08;
-          ctx.translate(640, 220);
-          ctx.strokeStyle = strokeSoft;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, 150, Math.PI * 1.12, Math.PI * 1.88);
-          ctx.stroke();
+          for (const cx of [640, 1280]) {
+            ctx.save();
+            ctx.translate(cx, 220);
+            ctx.strokeStyle = strokeSoft;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 145, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.stroke();
 
-          const angle = -Math.PI * 0.5 + pulse;
-          ctx.strokeStyle = strokeMid;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(angle) * 120, Math.sin(angle) * 120);
-          ctx.stroke();
+            const angle = -Math.PI * 0.5 + pulse;
+            ctx.strokeStyle = strokeMid;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(angle) * 116, Math.sin(angle) * 116);
+            ctx.stroke();
+            ctx.restore();
+          }
           break;
         }
       }
@@ -332,7 +395,6 @@
       ctx.fillStyle = metalGrad;
       ctx.fillRect(0, benchY, LOGICAL_WIDTH, LOGICAL_HEIGHT - benchY);
 
-      // Trim rail subtly tinted by chamber accent
       const [ar, ag, ab] = env.accentRgb;
       ctx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, 0.42)`;
       ctx.fillRect(0, benchY, LOGICAL_WIDTH, 4);
@@ -355,10 +417,10 @@
       ctx.scale(tube.scale, tube.scale);
 
       if (glowQuality !== 'low') {
-        const radius = glowQuality === 'high' ? 185 : 130;
+        const radius = glowQuality === 'high' ? 165 : 120;
         const halo = ctx.createRadialGradient(0, 20, 8, 0, 20, radius);
-        halo.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, ${0.3 * flicker})`);
-        halo.addColorStop(0.45, `rgba(${ar}, ${ag}, ${ab}, ${0.1 * flicker})`);
+        halo.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, ${0.24 * flicker})`);
+        halo.addColorStop(0.45, `rgba(${ar}, ${ag}, ${ab}, ${0.08 * flicker})`);
         halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = halo;
         ctx.beginPath();
@@ -377,12 +439,12 @@
       ctx.fillRect(-42, 115, 84, 6);
 
       const glassGrad = ctx.createLinearGradient(-40, -100, 40, 115);
-      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
-      glassGrad.addColorStop(0.5, 'rgba(25, 30, 38, 0.35)');
-      glassGrad.addColorStop(1, 'rgba(10, 12, 16, 0.65)');
+      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
+      glassGrad.addColorStop(0.5, 'rgba(25, 30, 38, 0.32)');
+      glassGrad.addColorStop(1, 'rgba(10, 12, 16, 0.6)');
 
       ctx.fillStyle = glassGrad;
-      ctx.strokeStyle = 'rgba(200, 215, 235, 0.25)';
+      ctx.strokeStyle = 'rgba(200, 215, 235, 0.22)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-38, 115);
@@ -399,14 +461,13 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(-20, -45, 40, 130);
 
-      // Glowing filament coil tinted toward chamber accent
       ctx.save();
-      ctx.strokeStyle = `rgba(${Math.min(255, ar + 55)}, ${Math.min(255, ag + 55)}, ${Math.min(255, ab + 55)}, ${0.95 * flicker})`;
+      ctx.strokeStyle = `rgba(${Math.min(255, ar + 55)}, ${Math.min(255, ag + 55)}, ${Math.min(255, ab + 55)}, ${0.88 * flicker})`;
       if (glowQuality !== 'low') {
         ctx.shadowColor = env.accentHex;
-        ctx.shadowBlur = 18 * flicker;
+        ctx.shadowBlur = 14 * flicker;
       }
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       for (let y = -28; y <= 66; y += 6) {
         const xOffset = ((y / 6) % 2 === 0 ? -1 : 1) * 9;
@@ -416,7 +477,7 @@
       ctx.stroke();
       ctx.restore();
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(-27, -50);
