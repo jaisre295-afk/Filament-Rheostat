@@ -202,13 +202,16 @@
           : 'LOCKED';
 
       btn.innerHTML = `
-        <div class="chamber-card__top mono">
+        <div class="chamber-card__top mono" style="color: ${chamber.environment ? chamber.environment.accentHex : 'var(--brass-bright)'}">
           <span>${chamber.code}</span>
           <span>${chamber.voltageTarget}</span>
         </div>
         <div class="chamber-card__title">${chamber.title}</div>
         <div class="chamber-card__meta mono">${chamber.sector} · ${statusText}</div>
       `;
+      if (chamber.environment) {
+        btn.style.borderTop = `2px solid ${chamber.environment.accentHex}`;
+      }
 
       if (chamber.unlocked) {
         btn.addEventListener('click', () => {
