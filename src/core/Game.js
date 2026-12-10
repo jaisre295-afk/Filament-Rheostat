@@ -140,7 +140,11 @@
         this.scene.update(dt, this.input, this.audio, this.renderer, (performance) => {
           const active = this.levels.getActiveChamber();
           if (active) {
-            this.audio.playLevelComplete();
+            if (active.id === 10 && typeof this.audio.playVictoryFanfare === 'function') {
+              this.audio.playVictoryFanfare();
+            } else {
+              this.audio.playLevelComplete();
+            }
             const beforeSkins = this.skins.getSkins().filter((s) => s.unlocked).map((s) => s.id);
             const rewardSummary = this.levels.markCompleted(active.id, performance);
             const newlyUnlockedSkin =

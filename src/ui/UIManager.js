@@ -107,6 +107,20 @@
       btnCompleteMenu: document.getElementById('btn-complete-menu'),
       btnCompleteReplay: document.getElementById('btn-complete-replay'),
       btnCompleteNext: document.getElementById('btn-complete-next'),
+
+      victoryModal: document.getElementById('victory-modal'),
+      victoryCleared: document.getElementById('victory-cleared'),
+      victoryStars: document.getElementById('victory-stars'),
+      victorySuits: document.getElementById('victory-suits'),
+      victoryRunTime: document.getElementById('victory-run-time'),
+      victoryRunFaults: document.getElementById('victory-run-faults'),
+      victoryRunStars: document.getElementById('victory-run-stars'),
+      victorySkinUnlock: document.getElementById('victory-skin-unlock'),
+      victorySkinText: document.getElementById('victory-skin-text'),
+      btnVictoryEquip: document.getElementById('btn-victory-equip'),
+      victoryRewardsList: document.getElementById('victory-rewards-list'),
+      btnVictoryReplay: document.getElementById('btn-victory-replay'),
+      btnVictoryMenu: document.getElementById('btn-victory-menu'),
     };
 
     this._completedChamberId = 1;
@@ -154,6 +168,7 @@
     this._els.chambersModal.hidden = true;
     this._els.skinsModal.hidden = true;
     this._els.completionModal.hidden = true;
+    if (this._els.victoryModal) this._els.victoryModal.hidden = true;
     this._updateMenuSkinBadge();
   }
 
@@ -235,6 +250,33 @@
       const defaults = this._game.settings.reset();
       this._syncSettingsUI(defaults);
     });
+
+    if (this._els.btnVictoryReplay) {
+      this._els.btnVictoryReplay.addEventListener('click', () => {
+        unlockAndClick(680);
+        this._launchChamber(10);
+      });
+    }
+
+    if (this._els.btnVictoryMenu) {
+      this._els.btnVictoryMenu.addEventListener('click', () => {
+        unlockAndClick(520);
+        this._game.returnToMenu();
+        this.showMainMenu();
+      });
+    }
+
+    if (this._els.btnVictoryEquip) {
+      this._els.btnVictoryEquip.addEventListener('click', () => {
+        if (this._unlockedSkinId && this._game.skins.equip(this._unlockedSkinId)) {
+          this._game.audio.unlock();
+          this._game.audio.playSkinSelect();
+          this._els.btnVictoryEquip.textContent = 'EQUIPPED';
+          this._els.btnVictoryEquip.disabled = true;
+          this._updateMenuSkinBadge();
+        }
+      });
+    }
 
     this._els.btnBackMenu.addEventListener('click', () => {
       unlockAndClick(520);
@@ -527,6 +569,7 @@
     this._els.skinsModal.hidden = true;
     this._els.settingsModal.hidden = true;
     this._els.completionModal.hidden = true;
+    if (this._els.victoryModal) this._els.victoryModal.hidden = true;
     this._els.chamberHud.hidden = false;
 
     this._els.hudChamberCode.textContent = chamber.code;
@@ -579,6 +622,12 @@
       this._els.hudMissionObjective.textContent = `✓ ${chamber.mission.title} — COMPLETE`;
     }
     this._completedChamberId = chamber.id;
+
+    if (chamber.id === 10 && this._els.victoryModal) {
+      this._showVictoryModal(rewardSummary);
+      return;
+    }
+
     const stars = rewardSummary.stars || 1;
     const ratingLabels = {
       3: '★★★ MASTER CALIBRATION · 3/3 STARS',
@@ -630,6 +679,45 @@
     }
 
     this._els.completionModal.hidden = false;
+  }
+
+  _showVictoryModal(rewardSummary = {}) {
+    const chambers = this._game.levels.getChambers();
+    const cleared = chambers.filter((c) => c.completed).length;
+    const totalStars = this._game.levels.getTotalStars();
+    const skins = this._game.skins.getSkins();
+    const unlockedSuits = skins.filter((s) => s.unlocked).length;
+    const rewards = this._game.levels.getEarnedRewards();
+
+    this._els.victoryCleared.textContent = `${cleared} / ${chambers.length}`;
+    this._els.victoryStars.textContent = `★ ${totalStars} / ${chambers.length * 3}`;
+    this._els.victorySuits.textContent = `${unlockedSuits} / ${skins.length}`;
+
+    const runStars = rewardSummary.stars || 1;
+    this._els.victoryRunTime.textContent = `${(rewardSummary.clearTime ?? 0).toFixed(1)}s`;
+    this._els.victoryRunFaults.textContent = String(rewardSummary.faults ?? 0);
+    this._els.victoryRunStars.textContent = '★'.repeat(runStars) + '☆'.repeat(3 - runStars);
+
+    if (rewardSummary.unlockedSkin) {
+      this._unlockedSkinId = rewardSummary.unlockedSkin.id;
+      this._els.victorySkinUnlock.hidden = false;
+      this._els.victorySkinText.textContent = `NEW SUIT UNLOCKED: ${rewardSummary.unlockedSkin.name.toUpperCase()}`;
+      this._els.btnVictoryEquip.textContent = 'EQUIP SUIT';
+      this._els.btnVictoryEquip.disabled = false;
+    } else {
+      this._unlockedSkinId = null;
+      this._els.victorySkinUnlock.hidden = true;
+    }
+
+    this._els.victoryRewardsList.innerHTML = '';
+    for (const r of rewards) {
+      const chip = document.createElement('span');
+      chip.className = 'victory-reward-chip';
+      chip.textContent = `✓ ${r}`;
+      this._els.victoryRewardsList.appendChild(chip);
+    }
+
+    this._els.victoryModal.hidden = false;
   }
 
   _updateTelemetryHUD(telemetry) {

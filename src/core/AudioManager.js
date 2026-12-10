@@ -470,6 +470,21 @@
       });
     }
 
+    playVictoryFanfare() {
+      if (!this._canPlay('victory', 800)) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+      notes.forEach((n, idx) => {
+        this._tone({
+          freqStart: n,
+          freqEnd: n,
+          duration: idx === notes.length - 1 ? 0.42 : 0.18,
+          type: idx >= 3 ? 'triangle' : 'sine',
+          gainPeak: 0.25,
+          delay: idx * 0.095,
+        });
+      });
+    }
+
     destroy() {
       if (this._musicTimer) {
         clearInterval(this._musicTimer);

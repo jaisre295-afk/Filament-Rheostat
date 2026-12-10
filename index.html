@@ -458,6 +458,68 @@
         </footer>
       </div>
     </section>
+
+    <!-- Final Level 10 Victory Sequence Modal -->
+    <section id="victory-modal" class="overlay overlay--modal overlay--victory" aria-label="Laboratory Victory" hidden>
+      <div class="lab-panel modal-card modal-card--victory">
+        <div class="rivet rivet--tl"></div>
+        <div class="rivet rivet--tr"></div>
+        <div class="rivet rivet--bl"></div>
+        <div class="rivet rivet--br"></div>
+
+        <div class="victory-hero">
+          <div class="victory-emblem" aria-hidden="true">★</div>
+          <div class="mono modal-kicker accent-amber">MASTER TRANSFORMER STABILIZED</div>
+          <h2 class="victory-title">LABORATORY COMPLETE</h2>
+          <p class="victory-subtitle">
+            All 10 thermionic test chambers conquered. Central rheostat grid operating at peak equilibrium.
+          </p>
+        </div>
+
+        <div class="completion-stats mono">
+          <div class="completion-stat">
+            <span class="completion-stat__label">CHAMBERS CLEARED</span>
+            <span id="victory-cleared" class="completion-stat__val accent-cyan">10 / 10</span>
+          </div>
+          <div class="completion-stat">
+            <span class="completion-stat__label">TOTAL STARS</span>
+            <span id="victory-stars" class="completion-stat__val accent-amber">★ 0 / 30</span>
+          </div>
+          <div class="completion-stat">
+            <span class="completion-stat__label">SUITS UNLOCKED</span>
+            <span id="victory-suits" class="completion-stat__val">1 / 14</span>
+          </div>
+        </div>
+
+        <div class="victory-run-meta mono">
+          <span>CH-10 CLEAR: <strong id="victory-run-time">0.0s</strong></span>
+          <span>·</span>
+          <span>FAULTS: <strong id="victory-run-faults">0</strong></span>
+          <span>·</span>
+          <span>CH-10 RATING: <strong id="victory-run-stars" class="accent-amber">★ ★ ★</strong></span>
+        </div>
+
+        <div id="victory-skin-unlock" class="completion-skin-banner mono" hidden>
+          <span id="victory-skin-text">NEW LEGENDARY SUIT UNLOCKED</span>
+          <button id="btn-victory-equip" class="icon-btn mono" type="button">EQUIP SUIT</button>
+        </div>
+
+        <div class="victory-rewards-box">
+          <div class="mono modal-kicker">UNLOCKED CALIBRATION REWARDS</div>
+          <div id="victory-rewards-list" class="victory-rewards-list mono"></div>
+        </div>
+
+        <footer class="modal-footer">
+          <button id="btn-victory-replay" class="lab-btn lab-btn--ghost mono" type="button">
+            REPLAY LEVEL 10
+          </button>
+          <button id="btn-victory-menu" class="lab-btn lab-btn--primary" type="button">
+            <span class="lab-btn__filament" aria-hidden="true"></span>
+            <span class="lab-btn__label">MAIN MENU</span>
+          </button>
+        </footer>
+      </div>
+    </section>
   </div>
 
   <script defer src="./src/core/SettingsManager.js"></script>
