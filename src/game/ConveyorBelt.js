@@ -5,7 +5,9 @@
    * and clear per-zone visual speed indicators.
    */
   class ConveyorBelt {
-    constructor({ x, y, width, height = 30, rheostat, direction = 1, zones = null }) {
+    constructor({ x, y, width, height = 30, rheostat, direction = 1, zones = null, motion = null }) {
+      this.startX = x;
+      this.startY = y;
       this.x = x;
       this.y = y;
       this.width = width;
@@ -18,9 +20,48 @@
           ? zones
           : [{ start: 0, end: 1, multiplier: 1.0, label: '1.0×' }];
 
+      this.motion = motion
+        ? {
+            endX: motion.endX !== undefined ? motion.endX : x,
+            endY: motion.endY !== undefined ? motion.endY : y,
+            period: motion.period || 5.0,
+            phase: motion.phase || 0,
+          }
+        : null;
+
       this.surfaceVx = 0;
+      this.deltaX = 0;
+      this.deltaY = 0;
+      this._motionTime = 0;
       this._zoneOffsets = this.zones.map(() => 0);
       this._rollerAngle = 0;
+
+      if (this.motion) {
+        this._applyMotionAt(0);
+      }
+    }
+
+    reset() {
+      this._motionTime = 0;
+      this.deltaX = 0;
+      this.deltaY = 0;
+      if (this.motion) {
+        this._applyMotionAt(0);
+      } else {
+        this.x = this.startX;
+        this.y = this.startY;
+      }
+    }
+
+    _applyMotionAt(time) {
+      const t = (time / this.motion.period + this.motion.phase) % 1;
+      const ease = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+      const nextX = this.startX + (this.motion.endX - this.startX) * ease;
+      const nextY = this.startY + (this.motion.endY - this.startY) * ease;
+      this.deltaX = nextX - this.x;
+      this.deltaY = nextY - this.y;
+      this.x = nextX;
+      this.y = nextY;
     }
 
     get left() {
@@ -74,6 +115,14 @@
     }
 
     update(dt) {
+      if (this.motion) {
+        this._motionTime += dt;
+        this._applyMotionAt(this._motionTime);
+      } else {
+        this.deltaX = 0;
+        this.deltaY = 0;
+      }
+
       const targetVx = this.rheostat.targetSpeed * this.direction;
       const accel = 10 * dt;
       this.surfaceVx += (targetVx - this.surfaceVx) * Math.min(1, accel);
@@ -100,6 +149,35 @@
       const trimHex = this.rheostat.theme.trim;
 
       ctx.save();
+
+      // Guide rail track for moving conveyor platforms so travel path is predictable
+      if (this.motion) {
+        const startCx = this.startX + this.width * 0.5;
+        const startCy = this.startY + this.height * 0.5;
+        const endCx = this.motion.endX + this.width * 0.5;
+        const endCy = this.motion.endY + this.height * 0.5;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, 0.25)`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(startCx, startCy);
+        ctx.lineTo(endCx, endCy);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = trimHex;
+        for (const [ex, ey] of [
+          [startCx, startCy],
+          [endCx, endCy],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
 
       // Subtle underglow proportional to belt speed in node's accent color
       if (glowQuality !== 'low' && power > 0.04) {

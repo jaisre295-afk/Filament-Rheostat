@@ -107,21 +107,25 @@
     const activeBarriers = barriers.filter((b) => b.isSolid);
     const colliders = activeBarriers.length > 0 ? platforms.concat(activeBarriers) : platforms;
 
-    // Horizontal movement (own velocity + smoothly interpolated conveyor zone velocity)
+    // Horizontal movement (own velocity + smoothly interpolated conveyor zone velocity + platform motion delta)
     let targetSurfaceVx = 0;
+    let carryDx = 0;
+    let carryDy = 0;
     if (this.grounded && this.standingPlatform) {
       const centerX = this.x + this.width * 0.5;
       targetSurfaceVx =
         typeof this.standingPlatform.getSurfaceVxAt === 'function'
           ? this.standingPlatform.getSurfaceVxAt(centerX)
           : this.standingPlatform.surfaceVx;
+      carryDx = this.standingPlatform.deltaX || 0;
+      carryDy = this.standingPlatform.deltaY || 0;
     }
     this._currentSurfaceVx += (targetSurfaceVx - this._currentSurfaceVx) * Math.min(1, 14 * dt);
     if (!this.grounded) {
       this._currentSurfaceVx = 0;
     }
 
-    const moveDx = (this.vx + this._currentSurfaceVx) * dt;
+    const moveDx = (this.vx + this._currentSurfaceVx) * dt + carryDx;
     this.x += moveDx;
     this._resolveHorizontalCollisions(colliders, moveDx);
 
@@ -134,8 +138,8 @@
       this.vx = 0;
     }
 
-    // Vertical movement
-    this.y += this.vy * dt;
+    // Vertical movement (including moving platform vertical carry)
+    this.y += this.vy * dt + carryDy;
     this._resolveVerticalCollisions(colliders);
 
     // Respawn if fallen below bench

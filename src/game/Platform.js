@@ -10,6 +10,8 @@
     this.height = height;
     this.label = label;
     this.surfaceVx = 0;
+    this.deltaX = 0;
+    this.deltaY = 0;
   }
 
   get left() {

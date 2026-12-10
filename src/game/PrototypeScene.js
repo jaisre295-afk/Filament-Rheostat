@@ -20,6 +20,21 @@
       });
       this.rheostatA.selected = true;
 
+      this.conveyorA_Lift = new FR.ConveyorBelt({
+        x: 345,
+        y: 530,
+        width: 120,
+        height: 26,
+        rheostat: this.rheostatA,
+        direction: 1,
+        motion: {
+          endX: 345,
+          endY: 468,
+          period: 4.6,
+          phase: 0,
+        },
+      });
+
       this.conveyorA = new FR.ConveyorBelt({
         x: 490,
         y: 460,
@@ -50,9 +65,9 @@
       this.rheostats = [this.rheostatA, this.rheostatB];
 
       this.conveyorB = new FR.ConveyorBelt({
-        x: 520,
+        x: 505,
         y: 295,
-        width: 320,
+        width: 260,
         height: 28,
         rheostat: this.rheostatB,
         direction: -1,
@@ -60,11 +75,17 @@
           { start: 0, end: 0.52, multiplier: 1.35, label: '1.35×' },
           { start: 0.52, end: 1.0, multiplier: 0.75, label: '0.75×' },
         ],
+        motion: {
+          endX: 615,
+          endY: 295,
+          period: 5.4,
+          phase: 0,
+        },
       });
 
       this.platforms = [
         new FR.Platform({ x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' }),
-        new FR.Platform({ x: 340, y: 505, width: 120, height: 24, label: 'STEP' }),
+        this.conveyorA_Lift,
         this.conveyorA,
         new FR.Platform({ x: 865, y: 460, width: 340, height: 34, label: 'CATHODE DECK' }),
         new FR.Platform({ x: 915, y: 368, width: 110, height: 22, label: 'RELAY STEP' }),
@@ -117,6 +138,9 @@
     reset() {
       this.rheostatA.reset();
       this.rheostatB.reset();
+      this.conveyorA_Lift.reset();
+      this.conveyorA.reset();
+      this.conveyorB.reset();
       for (const barrier of this.barriers) {
         barrier.reset();
       }
@@ -137,6 +161,7 @@
       for (const r of this.rheostats) {
         r.update(dt);
       }
+      this.conveyorA_Lift.update(dt);
       this.conveyorA.update(dt);
       this.conveyorB.update(dt);
 
