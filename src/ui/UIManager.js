@@ -56,10 +56,17 @@
       chamberHud: document.getElementById('chamber-hud'),
       hudChamberCode: document.getElementById('hud-chamber-code'),
       hudChamberTitle: document.getElementById('hud-chamber-title'),
+      hudStatusDot: document.getElementById('hud-status-dot'),
+      hudStatusText: document.getElementById('hud-status-text'),
+      hudFaultsText: document.getElementById('hud-faults-text'),
       hudAReadout: document.getElementById('hud-a-readout'),
       hudABar: document.getElementById('hud-a-bar'),
       hudBReadout: document.getElementById('hud-b-readout'),
       hudBBar: document.getElementById('hud-b-bar'),
+      hudLaserGauge: document.getElementById('hud-laser-gauge'),
+      hudLaserLabel: document.getElementById('hud-laser-label'),
+      hudLaserState: document.getElementById('hud-laser-state'),
+      hudLaserBar: document.getElementById('hud-laser-bar'),
       hudFps: document.getElementById('hud-fps'),
       hudRunTimer: document.getElementById('hud-run-timer'),
       hudMissionPill: document.getElementById('hud-mission-pill'),
@@ -353,7 +360,7 @@
       this._els.muteAll.checked = !!cfg.muted;
     }
     if (this._els.btnHudMute) {
-      this._els.btnHudMute.textContent = cfg.muted ? 'MUTED' : 'AUDIO ON';
+      this._els.btnHudMute.textContent = cfg.muted ? '🔇 MUTED' : '🔊 ON';
     }
 
     this._els.glowQuality.value = cfg.glowQuality;
@@ -578,7 +585,33 @@
     this._els.hudBBar.style.width = `${speedPctB}%`;
 
     if (this._els.hudRunTimer && typeof telemetry.elapsedTime === 'number') {
-      this._els.hudRunTimer.textContent = `${telemetry.elapsedTime.toFixed(1)}s · PAR ${this._activeParTime}s`;
+      this._els.hudRunTimer.textContent = `⏱ ${telemetry.elapsedTime.toFixed(1)}s / ${this._activeParTime}s`;
+    }
+
+    if (this._els.hudStatusText && telemetry.playerStatus) {
+      const statusMap = {
+        ACTIVE: { text: 'READY', cls: 'status-dot status-dot--active' },
+        CONVEYOR: { text: 'ON BELT', cls: 'status-dot status-dot--conveyor' },
+        FAULT: { text: 'FAULT', cls: 'status-dot status-dot--fault' },
+        CLEAR: { text: 'EXITING', cls: 'status-dot status-dot--clear' },
+      };
+      const st = statusMap[telemetry.playerStatus] || statusMap.ACTIVE;
+      this._els.hudStatusText.textContent = st.text;
+      this._els.hudStatusDot.className = st.cls;
+    }
+
+    if (this._els.hudFaultsText && typeof telemetry.faultCount === 'number') {
+      this._els.hudFaultsText.textContent = `${telemetry.faultCount} FAULT${telemetry.faultCount === 1 ? '' : 'S'}`;
+    }
+
+    if (this._els.hudLaserGauge && telemetry.laserPhase) {
+      const lp = telemetry.laserPhase;
+      const stateLabel = lp.phase === 'RED' ? 'LOCKED' : lp.phase === 'AMBER' ? 'WARN!' : 'OPEN';
+      this._els.hudLaserLabel.textContent = `◉ ${lp.label}`;
+      this._els.hudLaserState.textContent = stateLabel;
+      this._els.hudLaserBar.style.width = `${Math.round(lp.remaining * 100)}%`;
+      this._els.hudLaserGauge.classList.remove('is-cyan', 'is-amber', 'is-red');
+      this._els.hudLaserGauge.classList.add(`is-${lp.phase.toLowerCase()}`);
     }
 
     if (telemetry.tutorialTip && telemetry.tutorialTip.text) {

@@ -276,17 +276,26 @@
     <!-- Live Prototype Telemetry HUD -->
     <section id="chamber-hud" class="overlay overlay--hud" aria-label="Chamber HUD" hidden>
       <div class="hud-top">
-        <div class="lab-panel hud-pill">
-          <span class="status-led status-led--amber"></span>
-          <span id="hud-chamber-code" class="mono">CH-01</span>
-          <span class="hud-sep">|</span>
-          <span id="hud-chamber-title">COLD CATHODE</span>
+        <div class="hud-left">
+          <div class="lab-panel hud-pill">
+            <span class="status-led status-led--amber"></span>
+            <span id="hud-chamber-code" class="mono">CH-01</span>
+            <span class="hud-sep">|</span>
+            <span id="hud-chamber-title">COLD CATHODE</span>
+          </div>
+
+          <div id="hud-player-status" class="lab-panel hud-pill hud-status-pill mono">
+            <span id="hud-status-dot" class="status-dot status-dot--active"></span>
+            <span id="hud-status-text">READY</span>
+            <span class="hud-sep">·</span>
+            <span id="hud-faults-text">0 FAULTS</span>
+          </div>
         </div>
 
         <div class="hud-telemetry">
           <div class="lab-panel hud-gauge hud-gauge--amber">
             <div class="hud-gauge__header mono">
-              <span>NODE A · AMBER</span>
+              <span>⚡ NODE A</span>
               <span id="hud-a-readout" class="accent-amber">50Ω · 130 px/s</span>
             </div>
             <div class="hud-gauge__track">
@@ -296,20 +305,30 @@
 
           <div class="lab-panel hud-gauge hud-gauge--cyan">
             <div class="hud-gauge__header mono">
-              <span>NODE B · CYAN</span>
+              <span>◈ NODE B</span>
               <span id="hud-b-readout" class="accent-cyan">40Ω · 156 px/s</span>
             </div>
             <div class="hud-gauge__track">
               <div id="hud-b-bar" class="hud-gauge__fill hud-gauge__fill--cyan" style="width: 60%"></div>
             </div>
           </div>
+
+          <div id="hud-laser-gauge" class="lab-panel hud-gauge hud-gauge--laser">
+            <div class="hud-gauge__header mono">
+              <span id="hud-laser-label">◉ GATE-A</span>
+              <span id="hud-laser-state" class="hud-laser-state">OPEN</span>
+            </div>
+            <div class="hud-gauge__track">
+              <div id="hud-laser-bar" class="hud-gauge__fill hud-gauge__fill--laser" style="width: 100%"></div>
+            </div>
+          </div>
         </div>
 
         <div class="hud-actions">
-          <span id="hud-run-timer" class="lab-panel hud-pill mono">0.0s · PAR 28s</span>
+          <span id="hud-run-timer" class="lab-panel hud-pill mono">⏱ 0.0s / 28s</span>
           <span id="hud-fps" class="lab-panel hud-pill mono" hidden>60 FPS</span>
           <button id="btn-hud-mute" class="lab-btn lab-btn--compact mono" type="button" aria-label="Toggle Mute">
-            AUDIO ON
+            🔊 ON
           </button>
           <button id="btn-back-menu" class="lab-btn lab-btn--compact mono" type="button">
             ESC · MENU
@@ -320,7 +339,7 @@
       <!-- Compact Live Mission Objective & Start Briefing -->
       <div class="hud-mission-stack">
         <div id="hud-mission-pill" class="lab-panel hud-mission-pill mono">
-          <span class="accent-amber">OBJECTIVE:</span>
+          <span class="accent-amber">◎ OBJECTIVE:</span>
           <span id="hud-mission-objective">Adjust Rheostat A &amp; reach Exit Airlock</span>
         </div>
 

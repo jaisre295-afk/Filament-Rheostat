@@ -285,6 +285,33 @@
     }
 
     getTelemetry() {
+      let nearestBarrier = this.barriers[0] || null;
+      if (this.player && this.barriers.length > 1) {
+        let bestDist = Infinity;
+        const px = this.player.x + this.player.width * 0.5;
+        for (const b of this.barriers) {
+          const dist = Math.abs(b.x + b.width * 0.5 - px);
+          if (dist < bestDist) {
+            bestDist = dist;
+            nearestBarrier = b;
+          }
+        }
+      }
+
+      let playerStatus = 'ACTIVE';
+      if (this._failureTimer > 0) {
+        playerStatus = 'FAULT';
+      } else if (this.exitGate && this.exitGate.activated) {
+        playerStatus = 'CLEAR';
+      } else if (
+        this.player &&
+        this.player.grounded &&
+        this.player.standingPlatform &&
+        Math.abs(this.player.standingPlatform.surfaceVx || 0) > 10
+      ) {
+        playerStatus = 'CONVEYOR';
+      }
+
       return {
         nodeA: {
           resistance: Math.round(this.rheostatA.resistance),
@@ -298,6 +325,14 @@
           conveyorSpeed: Math.round(Math.abs(this.conveyorB.surfaceVx)),
           maxSpeed: this.rheostatB.maxSpeed,
         },
+        laserPhase: nearestBarrier
+          ? {
+              label: nearestBarrier.label || 'GATE',
+              phase: nearestBarrier.phase,
+              remaining: nearestBarrier.phaseRemaining,
+            }
+          : null,
+        playerStatus,
         tutorialTip: this.tutorial.getCurrentTip(),
         elapsedTime: this.elapsedTime,
         faultCount: this.faultCount,
