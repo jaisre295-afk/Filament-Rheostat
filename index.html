@@ -255,6 +255,14 @@
       </div>
 
       <div class="hud-bottom">
+        <div id="hud-tutorial" class="lab-panel hud-tutorial" hidden>
+          <span class="status-led status-led--amber"></span>
+          <span id="hud-tutorial-text" class="hud-tutorial__text"></span>
+          <button id="btn-dismiss-tutorial" class="hud-tutorial__close mono" type="button" aria-label="Hide Tips">
+            ×
+          </button>
+        </div>
+
         <div class="lab-panel hud-controls-bar mono">
           <span><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd> Move</span>
           <span class="hud-sep">·</span>
@@ -312,6 +320,7 @@
   <script defer src="./src/game/PhaseBarrier.js"></script>
   <script defer src="./src/game/GlassAnodeHazard.js"></script>
   <script defer src="./src/game/ExitGate.js"></script>
+  <script defer src="./src/game/TutorialSystem.js"></script>
   <script defer src="./src/game/Player.js"></script>
   <script defer src="./src/game/PrototypeScene.js"></script>
   <script defer src="./src/core/Game.js"></script>

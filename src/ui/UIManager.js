@@ -45,6 +45,9 @@
       hudBBar: document.getElementById('hud-b-bar'),
       hudFps: document.getElementById('hud-fps'),
       btnBackMenu: document.getElementById('btn-back-menu'),
+      hudTutorial: document.getElementById('hud-tutorial'),
+      hudTutorialText: document.getElementById('hud-tutorial-text'),
+      btnDismissTutorial: document.getElementById('btn-dismiss-tutorial'),
 
       completionModal: document.getElementById('completion-modal'),
       completionTitle: document.getElementById('completion-title'),
@@ -133,6 +136,14 @@
       unlockAndClick(520);
       this._game.returnToMenu();
       this.showMainMenu();
+    });
+
+    this._els.btnDismissTutorial.addEventListener('click', () => {
+      unlockAndClick(480);
+      if (this._game.scene && this._game.scene.tutorial) {
+        this._game.scene.tutorial.dismiss();
+      }
+      this._els.hudTutorial.hidden = true;
     });
 
     this._els.btnCompleteMenu.addEventListener('click', () => {
@@ -300,6 +311,15 @@
 
     this._els.hudBReadout.textContent = `${nodeB.resistance}Ω · ${nodeB.conveyorSpeed} px/s`;
     this._els.hudBBar.style.width = `${speedPctB}%`;
+
+    if (telemetry.tutorialTip && telemetry.tutorialTip.text) {
+      this._els.hudTutorial.hidden = false;
+      if (this._els.hudTutorialText.textContent !== telemetry.tutorialTip.text) {
+        this._els.hudTutorialText.textContent = telemetry.tutorialTip.text;
+      }
+    } else {
+      this._els.hudTutorial.hidden = true;
+    }
   }
 }
 

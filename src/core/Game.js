@@ -59,7 +59,7 @@
     const chamber = this.levels.loadChamber(chamberId);
     if (!chamber) return null;
 
-    this.scene = new FR.PrototypeScene();
+      this.scene = new FR.PrototypeScene(chamberId);
     this.state = GAME_STATE.PLAYING;
     return chamber;
   }

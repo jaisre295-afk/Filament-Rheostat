@@ -5,7 +5,9 @@
    * phase barriers, and overheating glass anode hazards.
    */
   class PrototypeScene {
-    constructor() {
+    constructor(chamberId = 1) {
+      this.chamberId = chamberId;
+      this.tutorial = new FR.TutorialSystem(chamberId);
       // Node A: Tungsten Amber -> drives lower-mid Conveyor A (Right)
       this.rheostatA = new FR.Rheostat({
         x: 215,
@@ -146,6 +148,7 @@
 
     reset() {
       this.completed = false;
+      this.tutorial.reset();
       this.rheostatA.reset();
       this.rheostatB.reset();
       this.conveyorA_Lift.reset();
@@ -197,9 +200,12 @@
         }
       }
 
+      this.tutorial.update(this.player, input, this.completed);
+
       const justCompleted = this.exitGate.update(dt, this.player, audio);
       if (justCompleted) {
         this.completed = true;
+        this.tutorial.update(this.player, input, true);
         if (onChamberComplete) {
           onChamberComplete();
         }
@@ -237,6 +243,7 @@
             r.activeButton = btn;
             const step = btn === 'plus' ? r.clickStep : -r.clickStep;
             r.stepResistance(step);
+            this.tutorial.markRheostatAdjusted();
             if (audio) audio.playRelayClick(btn === 'plus' ? 580 : 740);
             return;
           }
@@ -270,6 +277,7 @@
           conveyorSpeed: Math.round(Math.abs(this.conveyorB.surfaceVx)),
           maxSpeed: this.rheostatB.maxSpeed,
         },
+        tutorialTip: this.tutorial.getCurrentTip(),
       };
     }
 
