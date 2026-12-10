@@ -397,7 +397,7 @@
     if (rewardSummary.nextLockedSkin) {
       const ns = rewardSummary.nextLockedSkin;
       this._els.completionNextMilestone.hidden = false;
-      this._els.completionNextMilestone.textContent = `NEXT SUIT MILESTONE: ${ns.name} (${ns.progressCount}/${ns.requiredCompleted} Chambers Cleared)`;
+      this._els.completionNextMilestone.textContent = `NEXT SUIT MILESTONE: ${ns.name} · ${ns.requirementText}`;
     } else {
       this._els.completionNextMilestone.hidden = true;
     }
@@ -466,13 +466,16 @@
         ? 'EQUIPPED'
         : skin.unlocked
           ? 'UNLOCKED'
-          : `LOCKED · ${skin.progressCount}/${skin.requiredCompleted}`;
+          : `LOCKED · ${skin.progressText}`;
+
+      const rarityClass = `skin-card__rarity--${(skin.rarity || 'standard').toLowerCase()}`;
 
       card.innerHTML = `
         <div class="skin-card__swatch">
           <span class="skin-swatch-dot" style="background: ${skin.palette.torso}"></span>
           <span class="skin-swatch-dot" style="background: ${skin.palette.visor}"></span>
           <span class="skin-swatch-dot" style="background: ${skin.palette.filament}"></span>
+          <span class="skin-card__rarity ${rarityClass} mono" style="margin-left: auto;">${skin.rarity}</span>
         </div>
         <div class="skin-card__name">${skin.name}</div>
         <div class="skin-card__status mono">${statusText}</div>
@@ -489,7 +492,7 @@
     }
 
     // Update preview panel
-    this._els.skinPreviewSubtitle.textContent = previewSkin.subtitle.toUpperCase();
+    this._els.skinPreviewSubtitle.textContent = `${previewSkin.rarity} · ${previewSkin.subtitle.toUpperCase()}`;
     this._els.skinPreviewName.textContent = previewSkin.name;
     this._els.skinPreviewDesc.textContent = previewSkin.description;
 
@@ -502,7 +505,7 @@
         ? 'EQUIPPED'
         : 'EQUIP SUIT';
     } else {
-      this._els.skinPreviewReq.textContent = `UNLOCK: CLEAR ${previewSkin.requiredCompleted} CHAMBERS (${previewSkin.progressCount}/${previewSkin.requiredCompleted})`;
+      this._els.skinPreviewReq.textContent = `UNLOCK: ${previewSkin.requirementText}`;
       this._els.btnEquipSkin.disabled = true;
       this._els.btnEquipSkin.querySelector('.lab-btn__label').textContent = 'LOCKED';
     }
@@ -515,6 +518,19 @@
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle radial spotlight & metallic pedestal under the scientist preview
+    const halo = ctx.createRadialGradient(70, 66, 8, 70, 66, 62);
+    halo.addColorStop(0, `${skin.palette.filamentGlow}33`);
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#1b2028';
+    ctx.strokeStyle = '#8d6e3f';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(34, 122, 72, 10);
+    ctx.strokeRect(34, 122, 72, 10);
 
     ctx.save();
     ctx.translate(canvas.width * 0.5, canvas.height * 0.5 + 4);

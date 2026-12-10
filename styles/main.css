@@ -781,7 +781,20 @@ kbd {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 12px;
+  max-height: 410px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
+
+.skin-card__rarity {
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--brass-bright);
+}
+
+.skin-card__rarity--rare { color: #5bc8f8; }
+.skin-card__rarity--epic { color: #ba84f8; }
+.skin-card__rarity--legendary { color: #ffd266; }
 
 .skin-card {
   display: flex;
