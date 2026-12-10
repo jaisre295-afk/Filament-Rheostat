@@ -59,11 +59,12 @@
     return chamber;
   }
 
-  returnToMenu() {
-    this.levels.unloadChamber();
-    this.scene = null;
-    this.state = GAME_STATE.MENU;
-  }
+    returnToMenu() {
+      this.levels.unloadChamber();
+      this.scene = null;
+      this.renderer.setCursor('default');
+      this.state = GAME_STATE.MENU;
+    }
 
   _startLoop() {
     this._lastTime = performance.now();
@@ -99,7 +100,7 @@
   _fixedUpdate(dt) {
     this.renderer.update(dt);
     if (this.state === GAME_STATE.PLAYING && this.scene) {
-      this.scene.update(dt, this.input, this.audio);
+      this.scene.update(dt, this.input, this.audio, this.renderer);
     }
   }
 

@@ -28,6 +28,10 @@
     return this.y + this.height;
   }
 
+  getSurfaceVxAt() {
+    return 0;
+  }
+
   render(ctx) {
     ctx.save();
 
@@ -62,9 +66,10 @@
     }
 
     if (this.label) {
-      ctx.fillStyle = 'rgba(236, 231, 222, 0.45)';
+      ctx.fillStyle = 'rgba(236, 231, 222, 0.5)';
       ctx.font = '600 10px "JetBrains Mono", monospace';
-      ctx.fillText(this.label, this.x + 12, this.y + Math.min(28, this.height - 8));
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this.label, this.x + 12, this.y + 4 + (this.height - 4) * 0.5);
     }
 
     ctx.restore();

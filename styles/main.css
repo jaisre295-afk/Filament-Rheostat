@@ -56,6 +56,10 @@ body {
   color: var(--tungsten-amber);
 }
 
+.accent-cyan {
+  color: var(--cathode-cyan);
+}
+
 /* App Shell & Responsive Canvas Stage */
 .app-shell {
   position: relative;
@@ -420,7 +424,8 @@ body {
 
 .lab-btn--compact {
   width: auto;
-  padding: 8px 14px;
+  height: 44px;
+  padding: 0 16px;
   font-size: 0.76rem;
 }
 
@@ -624,26 +629,55 @@ kbd {
   color: var(--text-muted);
 }
 
-/* HUD Foundation Stub */
+/* Live Telemetry HUD */
 .hud-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.hud-top > .hud-pill {
+  justify-self: start;
 }
 
 .hud-telemetry {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
 }
 
+.hud-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 10px;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.hud-sep {
+  color: var(--metal-border);
+}
+
 .hud-gauge {
-  min-width: 195px;
+  min-width: 215px;
+  height: 44px;
   padding: 8px 14px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -651,14 +685,16 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   font-size: 0.7rem;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .hud-gauge__track {
-  height: 7px;
+  height: 6px;
   border-radius: 999px;
   background: #0b0d10;
   border: 1px solid #343b46;
@@ -680,6 +716,19 @@ kbd {
   box-shadow: 0 0 10px var(--tungsten-glow);
 }
 
+.hud-gauge__fill--cyan {
+  background: linear-gradient(90deg, #1b6d96 0%, var(--cathode-cyan) 70%, #d8f4ff 100%);
+  box-shadow: 0 0 10px rgba(91, 200, 248, 0.45);
+}
+
+.hud-gauge--amber {
+  border-color: rgba(255, 157, 46, 0.35);
+}
+
+.hud-gauge--cyan {
+  border-color: rgba(91, 200, 248, 0.35);
+}
+
 .hud-bottom {
   display: flex;
   justify-content: center;
@@ -690,28 +739,23 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 8px 16px;
+  gap: 12px;
+  padding: 9px 18px;
   font-size: 0.74rem;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
-.hud-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+@media (max-width: 960px) {
+  .hud-top {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 
-.hud-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  font-size: 0.8rem;
-}
-
-.hud-sep {
-  color: var(--metal-border);
+  .hud-top > .hud-pill,
+  .hud-actions {
+    justify-self: center;
+  }
 }
 
 .hud-center-notice {

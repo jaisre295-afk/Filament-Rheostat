@@ -1,40 +1,81 @@
 (function (FR) {
   /**
    * Playable prototype test bench combining a futuristic scientist,
-   * industrial platforms, a tungsten-glow rheostat, and a linked conveyor belt.
+   * industrial platforms, two independent rheostat-conveyor nodes (Amber A & Cyan B),
+   * phase barriers, and overheating glass anode hazards.
    */
   class PrototypeScene {
     constructor() {
-      this.rheostat = new FR.Rheostat({
-      x: 245,
-      y: 580,
-      initialResistance: 50,
-      minResistance: 0,
-      maxResistance: 100,
-      maxSpeed: 260,
-      adjustRate: 55,
-    });
+      // Node A: Tungsten Amber -> drives lower-mid Conveyor A (Right)
+      this.rheostatA = new FR.Rheostat({
+        x: 215,
+        y: 580,
+        nodeId: 'A',
+        theme: 'amber',
+        initialResistance: 50,
+        minResistance: 0,
+        maxResistance: 100,
+        maxSpeed: 260,
+        adjustRate: 55,
+      });
+      this.rheostatA.selected = true;
 
-    this.conveyor = new FR.ConveyorBelt({
-      x: 490,
-      y: 460,
-      width: 340,
-      height: 30,
-      rheostat: this.rheostat,
-      direction: 1,
-    });
+      this.conveyorA = new FR.ConveyorBelt({
+        x: 490,
+        y: 460,
+        width: 340,
+        height: 30,
+        rheostat: this.rheostatA,
+        direction: 1,
+        zones: [
+          { start: 0, end: 0.35, multiplier: 0.7, label: '0.7×' },
+          { start: 0.35, end: 0.68, multiplier: 1.0, label: '1.0×' },
+          { start: 0.68, end: 1.0, multiplier: 1.45, label: '1.45×' },
+        ],
+      });
+
+      // Node B: Cathode Cyan -> drives upper Conveyor B (Left)
+      this.rheostatB = new FR.Rheostat({
+        x: 1125,
+        y: 460,
+        nodeId: 'B',
+        theme: 'cyan',
+        initialResistance: 40,
+        minResistance: 0,
+        maxResistance: 100,
+        maxSpeed: 260,
+        adjustRate: 55,
+      });
+
+      this.rheostats = [this.rheostatA, this.rheostatB];
+
+      this.conveyorB = new FR.ConveyorBelt({
+        x: 520,
+        y: 295,
+        width: 320,
+        height: 28,
+        rheostat: this.rheostatB,
+        direction: -1,
+        zones: [
+          { start: 0, end: 0.52, multiplier: 1.35, label: '1.35×' },
+          { start: 0.52, end: 1.0, multiplier: 0.75, label: '0.75×' },
+        ],
+      });
 
       this.platforms = [
         new FR.Platform({ x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' }),
         new FR.Platform({ x: 340, y: 505, width: 120, height: 24, label: 'STEP' }),
-        this.conveyor,
-        new FR.Platform({ x: 865, y: 460, width: 260, height: 34, label: 'CATHODE DECK' }),
-        new FR.Platform({ x: 430, y: 604, width: 790, height: 36, label: 'LOWER CATWALK' }),
+        this.conveyorA,
+        new FR.Platform({ x: 865, y: 460, width: 340, height: 34, label: 'CATHODE DECK' }),
+        new FR.Platform({ x: 915, y: 368, width: 110, height: 22, label: 'RELAY STEP' }),
+        this.conveyorB,
+        new FR.Platform({ x: 240, y: 295, width: 240, height: 30, label: 'UPPER OBSERVATORY' }),
+        new FR.Platform({ x: 430, y: 596, width: 790, height: 36, label: 'LOWER CATWALK' }),
       ];
 
       this.barriers = [
         new FR.PhaseBarrier({
-          x: 650,
+          x: 600,
           y: 368,
           width: 22,
           height: 92,
@@ -45,7 +86,7 @@
           label: 'GATE-A',
         }),
         new FR.PhaseBarrier({
-          x: 885,
+          x: 880,
           y: 368,
           width: 22,
           height: 92,
@@ -57,16 +98,16 @@
         }),
       ];
 
-      this.player = new FR.Player({ x: 130, y: 520 });
+      this.player = new FR.Player({ x: 95, y: 520 });
 
       this.hazards = [
         new FR.GlassAnodeHazard({
           x: 640,
-          y: 604,
+          y: 596,
           phaseOffset: 0.4,
         }),
         new FR.GlassAnodeHazard({
-          x: 1005,
+          x: 970,
           y: 460,
           phaseOffset: 2.8,
         }),
@@ -74,7 +115,8 @@
     }
 
     reset() {
-      this.rheostat.reset();
+      this.rheostatA.reset();
+      this.rheostatB.reset();
       for (const barrier of this.barriers) {
         barrier.reset();
       }
@@ -84,20 +126,27 @@
       this.player.reset();
     }
 
-    update(dt, input, audio) {
+    update(dt, input, audio, renderer) {
       if (input.wasPressed('KeyR')) {
         this.reset();
         if (audio) audio.playRelayClick(520);
       }
 
-      this.rheostat.update(dt, input);
-      this.conveyor.update(dt);
+      this._handleRheostatPointer(input, audio, renderer);
+
+      for (const r of this.rheostats) {
+        r.update(dt);
+      }
+      this.conveyorA.update(dt);
+      this.conveyorB.update(dt);
+
       for (const barrier of this.barriers) {
         barrier.update(dt);
       }
       for (const hazard of this.hazards) {
         hazard.update(dt);
       }
+
       this.player.update(dt, input, this.platforms, audio, this.barriers);
 
       for (const hazard of this.hazards) {
@@ -109,60 +158,134 @@
       }
     }
 
-  getTelemetry() {
-    return {
-      resistance: Math.round(this.rheostat.resistance),
-      maxResistance: this.rheostat.maxResistance,
-      powerNormalized: this.rheostat.powerNormalized,
-      conveyorSpeed: Math.round(Math.abs(this.conveyor.surfaceVx)),
-      maxSpeed: this.rheostat.maxSpeed,
-    };
+    _handleRheostatPointer(input, audio, renderer) {
+      if (!renderer) return;
+      const { x: lx, y: ly } = renderer.screenToLogical(input.pointerClientX, input.pointerClientY);
+
+      let anyInteractiveHover = false;
+      for (const r of this.rheostats) {
+        r.hoveredButton = r.hitTestButton(lx, ly);
+        r.hovered = !r.hoveredButton && r.hitTestBody(lx, ly);
+        if (r.hoveredButton || r.hovered) {
+          anyInteractiveHover = true;
+        }
+      }
+
+      renderer.setCursor(anyInteractiveHover ? 'pointer' : 'default');
+
+      if (!input.isPointerDown) {
+        for (const r of this.rheostats) {
+          r.activeButton = null;
+        }
+      }
+
+      if (input.wasPointerPressed()) {
+        if (audio) audio.unlock();
+
+        // 1. Check + / - buttons on the currently selected rheostat
+        for (const r of this.rheostats) {
+          const btn = r.hitTestButton(lx, ly);
+          if (btn) {
+            r.activeButton = btn;
+            const step = btn === 'plus' ? r.clickStep : -r.clickStep;
+            r.stepResistance(step);
+            if (audio) audio.playRelayClick(btn === 'plus' ? 580 : 740);
+            return;
+          }
+        }
+
+        // 2. Check direct click on a rheostat body to select it
+        for (const r of this.rheostats) {
+          if (r.hitTestBody(lx, ly)) {
+            for (const other of this.rheostats) {
+              other.selected = other === r;
+              other.activeButton = null;
+            }
+            if (audio) audio.playRelayClick(680);
+            return;
+          }
+        }
+      }
+    }
+
+    getTelemetry() {
+      return {
+        nodeA: {
+          resistance: Math.round(this.rheostatA.resistance),
+          maxResistance: this.rheostatA.maxResistance,
+          conveyorSpeed: Math.round(Math.abs(this.conveyorA.surfaceVx)),
+          maxSpeed: this.rheostatA.maxSpeed,
+        },
+        nodeB: {
+          resistance: Math.round(this.rheostatB.resistance),
+          maxResistance: this.rheostatB.maxResistance,
+          conveyorSpeed: Math.round(Math.abs(this.conveyorB.surfaceVx)),
+          maxSpeed: this.rheostatB.maxSpeed,
+        },
+      };
+    }
+
+    render(ctx, glowQuality = 'high') {
+      this._drawConduitCable(
+        ctx,
+        this.rheostatA,
+        { x: this.rheostatA.x + 42, y: this.rheostatA.y - 20 },
+        { x: 360, y: 560 },
+        { x: 420, y: 475 },
+        { x: this.conveyorA.x + 12, y: this.conveyorA.y + 15 },
+        glowQuality
+      );
+
+      this._drawConduitCable(
+        ctx,
+        this.rheostatB,
+        { x: this.rheostatB.x - 42, y: this.rheostatB.y - 22 },
+        { x: 1055, y: 340 },
+        { x: 940, y: 310 },
+        { x: this.conveyorB.right - 12, y: this.conveyorB.y + 14 },
+        glowQuality
+      );
+
+      for (const platform of this.platforms) {
+        platform.render(ctx, glowQuality);
+      }
+
+      for (const barrier of this.barriers) {
+        barrier.render(ctx, glowQuality);
+      }
+
+      for (const hazard of this.hazards) {
+        hazard.render(ctx, glowQuality);
+      }
+
+      this.rheostatA.render(ctx, glowQuality);
+      this.rheostatB.render(ctx, glowQuality);
+      this.player.render(ctx, glowQuality);
+    }
+
+    _drawConduitCable(ctx, rheostat, start, cp1, cp2, end, glowQuality) {
+      const power = rheostat.powerNormalized;
+      const [tr, tg, tb] = rheostat.theme.rgb;
+
+      ctx.save();
+      ctx.strokeStyle = '#232830';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(${tr}, ${tg}, ${tb}, ${0.22 + power * 0.75})`;
+      if (glowQuality !== 'low' && power > 0.1) {
+        ctx.shadowColor = rheostat.theme.hex;
+        ctx.shadowBlur = 4 + power * 10;
+      }
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
-
-  render(ctx, glowQuality = 'high') {
-    this._drawConduitCable(ctx, glowQuality);
-
-    for (const platform of this.platforms) {
-      platform.render(ctx, glowQuality);
-    }
-
-    for (const barrier of this.barriers) {
-      barrier.render(ctx, glowQuality);
-    }
-
-    for (const hazard of this.hazards) {
-      hazard.render(ctx, glowQuality);
-    }
-
-    this.rheostat.render(ctx, glowQuality);
-    this.player.render(ctx, glowQuality);
-  }
-
-  _drawConduitCable(ctx, glowQuality) {
-    const power = this.rheostat.powerNormalized;
-    ctx.save();
-
-    // Outer insulated conduit from rheostat pedestal to conveyor drive roller
-    ctx.strokeStyle = '#232830';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(this.rheostat.x + 42, this.rheostat.y - 20);
-    ctx.bezierCurveTo(360, 560, 420, 475, this.conveyor.x + 12, this.conveyor.y + 15);
-    ctx.stroke();
-
-    // Inner glowing copper/tungsten core proportional to current
-    ctx.strokeStyle = `rgba(255, 165, 50, ${0.2 + power * 0.75})`;
-    if (glowQuality !== 'low' && power > 0.1) {
-      ctx.shadowColor = '#ff9d2e';
-      ctx.shadowBlur = 4 + power * 10;
-    }
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    ctx.restore();
-  }
-}
 
   FR.PrototypeScene = PrototypeScene;
 })(window.FR = window.FR || {});

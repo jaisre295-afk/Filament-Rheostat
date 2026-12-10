@@ -23,16 +23,18 @@
     this._coyoteTimer = 0;
     this._jumpBufferTimer = 0;
     this._walkCycle = 0;
+    this._currentSurfaceVx = 0;
 
-    // Tuned platformer constants (1280x720 logical space)
-    this.moveAccel = 2200;
-    this.airAccel = 1450;
-    this.maxSpeed = 275;
-    this.groundFriction = 2100;
-    this.airDrag = 420;
-    this.gravity = 1580;
-    this.maxFallSpeed = 820;
-    this.jumpVelocity = -585;
+      // Tuned platformer constants (1280x720 logical space)
+      this.moveAccel = 2200;
+      this.airAccel = 1850;
+      this.maxSpeed = 275;
+      this.groundFriction = 2100;
+      this.airDrag = 340;
+      this.gravity = 1520;
+      this.earlyReleaseGravityMult = 2.5;
+      this.maxFallSpeed = 820;
+      this.jumpVelocity = -685;
   }
 
   reset() {
@@ -43,15 +45,18 @@
     this.facing = 1;
     this.grounded = false;
     this.standingPlatform = null;
-    this._coyoteTimer = 0;
-    this._jumpBufferTimer = 0;
-  }
+      this._coyoteTimer = 0;
+      this._jumpBufferTimer = 0;
+      this._currentSurfaceVx = 0;
+    }
 
   update(dt, input, platforms, audio, barriers = []) {
-    const moveLeft = input.isDown('KeyA') || input.isDown('ArrowLeft');
-    const moveRight = input.isDown('KeyD') || input.isDown('ArrowRight');
-    const jumpPressed =
-      input.wasPressed('Space') || input.wasPressed('KeyW') || input.wasPressed('ArrowUp');
+      const moveLeft = input.isDown('KeyA') || input.isDown('ArrowLeft');
+      const moveRight = input.isDown('KeyD') || input.isDown('ArrowRight');
+      const jumpHeld =
+        input.isDown('Space') || input.isDown('KeyW') || input.isDown('ArrowUp');
+      const jumpPressed =
+        input.wasPressed('Space') || input.wasPressed('KeyW') || input.wasPressed('ArrowUp');
 
     let dir = 0;
     if (moveLeft) dir -= 1;
@@ -95,15 +100,28 @@
       if (audio) audio.playRelayClick(880);
     }
 
-    // Apply gravity
-    this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * dt);
+      // Apply gravity (higher gravity when ascending and jump key released early for variable jump height)
+      const gravMult = this.vy < 0 && !jumpHeld ? this.earlyReleaseGravityMult : 1;
+      this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * gravMult * dt);
 
     const activeBarriers = barriers.filter((b) => b.isSolid);
     const colliders = activeBarriers.length > 0 ? platforms.concat(activeBarriers) : platforms;
 
-    // Horizontal movement (own velocity + conveyor surface velocity if grounded)
-    const surfaceVx = this.grounded && this.standingPlatform ? this.standingPlatform.surfaceVx : 0;
-    const moveDx = (this.vx + surfaceVx) * dt;
+    // Horizontal movement (own velocity + smoothly interpolated conveyor zone velocity)
+    let targetSurfaceVx = 0;
+    if (this.grounded && this.standingPlatform) {
+      const centerX = this.x + this.width * 0.5;
+      targetSurfaceVx =
+        typeof this.standingPlatform.getSurfaceVxAt === 'function'
+          ? this.standingPlatform.getSurfaceVxAt(centerX)
+          : this.standingPlatform.surfaceVx;
+    }
+    this._currentSurfaceVx += (targetSurfaceVx - this._currentSurfaceVx) * Math.min(1, 14 * dt);
+    if (!this.grounded) {
+      this._currentSurfaceVx = 0;
+    }
+
+    const moveDx = (this.vx + this._currentSurfaceVx) * dt;
     this.x += moveDx;
     this._resolveHorizontalCollisions(colliders, moveDx);
 

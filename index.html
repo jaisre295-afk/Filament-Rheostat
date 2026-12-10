@@ -195,8 +195,10 @@
             <div class="controls-legend mono">
               <div><kbd>A</kbd> / <kbd>D</kbd> or <kbd>◀</kbd> <kbd>▶</kbd> · Move</div>
               <div><kbd>W</kbd> / <kbd>SPACE</kbd> · Jump</div>
-              <div><kbd>Q</kbd> / <kbd>E</kbd> · Rheostat Resistance</div>
-              <div><kbd>R</kbd> · Reset · <kbd>ESC</kbd> · Menu</div>
+              <div><kbd>CLICK</kbd> · Select Rheostat</div>
+              <div><kbd>−</kbd> / <kbd>+</kbd> · Adjust Resistance</div>
+              <div><kbd>R</kbd> · Reset Chamber</div>
+              <div><kbd>ESC</kbd> · Pause / Menu</div>
             </div>
           </div>
         </div>
@@ -223,23 +225,23 @@
         </div>
 
         <div class="hud-telemetry">
-          <div class="lab-panel hud-gauge">
+          <div class="lab-panel hud-gauge hud-gauge--amber">
             <div class="hud-gauge__header mono">
-              <span>RESISTANCE</span>
-              <span id="hud-resistance-val" class="accent-amber">50 Ω</span>
+              <span>NODE A · AMBER</span>
+              <span id="hud-a-readout" class="accent-amber">50Ω · 130 px/s</span>
             </div>
             <div class="hud-gauge__track">
-              <div id="hud-resistance-bar" class="hud-gauge__fill hud-gauge__fill--resistance" style="width: 50%"></div>
+              <div id="hud-a-bar" class="hud-gauge__fill hud-gauge__fill--speed" style="width: 50%"></div>
             </div>
           </div>
 
-          <div class="lab-panel hud-gauge">
+          <div class="lab-panel hud-gauge hud-gauge--cyan">
             <div class="hud-gauge__header mono">
-              <span>CONVEYOR SPEED</span>
-              <span id="hud-speed-val" class="accent-amber">130 px/s</span>
+              <span>NODE B · CYAN</span>
+              <span id="hud-b-readout" class="accent-cyan">40Ω · 156 px/s</span>
             </div>
             <div class="hud-gauge__track">
-              <div id="hud-speed-bar" class="hud-gauge__fill hud-gauge__fill--speed" style="width: 50%"></div>
+              <div id="hud-b-bar" class="hud-gauge__fill hud-gauge__fill--cyan" style="width: 60%"></div>
             </div>
           </div>
         </div>
@@ -258,7 +260,7 @@
           <span class="hud-sep">·</span>
           <span><kbd>W</kbd> / <kbd>SPACE</kbd> Jump</span>
           <span class="hud-sep">·</span>
-          <span><kbd>Q</kbd> +Ω Slower / <kbd>E</kbd> -Ω Faster</span>
+          <span><kbd>CLICK</kbd> Rheostat · <kbd>−</kbd>/<kbd>+</kbd> Resistance</span>
           <span class="hud-sep">·</span>
           <span><kbd>R</kbd> Reset</span>
         </div>

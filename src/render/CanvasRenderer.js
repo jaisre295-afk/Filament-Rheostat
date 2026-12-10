@@ -44,6 +44,24 @@
     this._canvas.style.height = `${this._height}px`;
   }
 
+  screenToLogical(clientX, clientY) {
+    const rect = this._canvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    const scale = Math.max(this._width / LOGICAL_WIDTH, this._height / LOGICAL_HEIGHT);
+    const offsetX = (this._width - LOGICAL_WIDTH * scale) * 0.5;
+    const offsetY = (this._height - LOGICAL_HEIGHT * scale) * 0.5;
+
+    return {
+      x: (sx - offsetX) / scale,
+      y: (sy - offsetY) / scale,
+    };
+  }
+
+  setCursor(cursor) {
+    this._canvas.style.cursor = cursor;
+  }
+
   _createDustMotes(count) {
     const motes = [];
     for (let i = 0; i < count; i++) {

@@ -39,10 +39,10 @@
       chamberHud: document.getElementById('chamber-hud'),
       hudChamberCode: document.getElementById('hud-chamber-code'),
       hudChamberTitle: document.getElementById('hud-chamber-title'),
-      hudResistanceVal: document.getElementById('hud-resistance-val'),
-      hudResistanceBar: document.getElementById('hud-resistance-bar'),
-      hudSpeedVal: document.getElementById('hud-speed-val'),
-      hudSpeedBar: document.getElementById('hud-speed-bar'),
+      hudAReadout: document.getElementById('hud-a-readout'),
+      hudABar: document.getElementById('hud-a-bar'),
+      hudBReadout: document.getElementById('hud-b-readout'),
+      hudBBar: document.getElementById('hud-b-bar'),
       hudFps: document.getElementById('hud-fps'),
       btnBackMenu: document.getElementById('btn-back-menu'),
     };
@@ -239,14 +239,17 @@
   }
 
   _updateTelemetryHUD(telemetry) {
-    const resPct = Math.round((telemetry.resistance / telemetry.maxResistance) * 100);
-    const speedPct = Math.round((telemetry.conveyorSpeed / telemetry.maxSpeed) * 100);
+    if (!telemetry || !telemetry.nodeA || !telemetry.nodeB) return;
 
-    this._els.hudResistanceVal.textContent = `${telemetry.resistance} Ω`;
-    this._els.hudResistanceBar.style.width = `${resPct}%`;
+    const { nodeA, nodeB } = telemetry;
+    const speedPctA = Math.round((nodeA.conveyorSpeed / nodeA.maxSpeed) * 100);
+    const speedPctB = Math.round((nodeB.conveyorSpeed / nodeB.maxSpeed) * 100);
 
-    this._els.hudSpeedVal.textContent = `${telemetry.conveyorSpeed} px/s`;
-    this._els.hudSpeedBar.style.width = `${speedPct}%`;
+    this._els.hudAReadout.textContent = `${nodeA.resistance}Ω · ${nodeA.conveyorSpeed} px/s`;
+    this._els.hudABar.style.width = `${speedPctA}%`;
+
+    this._els.hudBReadout.textContent = `${nodeB.resistance}Ω · ${nodeB.conveyorSpeed} px/s`;
+    this._els.hudBBar.style.width = `${speedPctB}%`;
   }
 }
 
