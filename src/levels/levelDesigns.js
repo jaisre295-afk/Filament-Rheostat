@@ -1,42 +1,41 @@
 (function (FR) {
   /**
    * Bespoke level blueprints for all 10 playable chambers (CH-01 through CH-10).
-   * Each level defines its own world width, spawn, Node A & Node B rheostats,
-   * platforms, conveyors (static, zoned, moving), laser barriers, glass anode
-   * hazards, and exit gate.
+   * Every level features a distinct route, platform arrangement, and gameplay strategy
+   * with escalating length and challenge.
    */
   const LEVEL_DESIGNS = Object.freeze({
-    // CH-01: Beginner-friendly warm-up (1500px)
+    // CH-01: Straightforward Warm-Up (1450px) — beginner-friendly intro
     1: {
-      width: 1500,
+      width: 1450,
       spawn: { x: 95, y: 520 },
-      rheostatA: { x: 215, y: 580, initialResistance: 50, maxSpeed: 240 },
-      rheostatB: { x: 1020, y: 450, initialResistance: 50, maxSpeed: 230 },
+      rheostatA: { x: 215, y: 580, initialResistance: 50, maxSpeed: 235 },
+      rheostatB: { x: 995, y: 455, initialResistance: 50, maxSpeed: 225 },
       platforms: [
-        { x: 60, y: 580, width: 320, height: 40, label: 'INTAKE BENCH' },
-        { x: 350, y: 515, width: 120, height: 24, label: 'STEP' },
-        { x: 890, y: 450, width: 220, height: 34, label: 'RELAY DECK' },
-        { x: 460, y: 596, width: 520, height: 36, label: 'LOWER CATWALK' },
-        { x: 1270, y: 350, width: 180, height: 34, label: 'EXIT DECK' },
+        { x: 60, y: 580, width: 310, height: 40, label: 'INTAKE BENCH' },
+        { x: 345, y: 515, width: 120, height: 24, label: 'STEP' },
+        { x: 880, y: 455, width: 225, height: 34, label: 'RELAY DECK' },
+        { x: 460, y: 596, width: 510, height: 36, label: 'LOWER CATWALK' },
+        { x: 1235, y: 355, width: 175, height: 34, label: 'EXIT DECK' },
       ],
       conveyors: [
         {
           node: 'A',
-          x: 495,
+          x: 490,
           y: 470,
           width: 360,
           height: 30,
           direction: 1,
           zones: [
-            { start: 0, end: 0.4, multiplier: 0.75, label: '0.75×' },
-            { start: 0.4, end: 1.0, multiplier: 1.15, label: '1.15×' },
+            { start: 0, end: 0.45, multiplier: 0.75, label: '0.75×' },
+            { start: 0.45, end: 1.0, multiplier: 1.15, label: '1.15×' },
           ],
         },
         {
           node: 'B',
-          x: 1030,
-          y: 350,
-          width: 210,
+          x: 1015,
+          y: 355,
+          width: 195,
           height: 28,
           direction: 1,
         },
@@ -56,22 +55,22 @@
         },
       ],
       hazards: [
-        { x: 730, y: 596, heatDuration: 3.6, overheatDuration: 1.6, coolDuration: 2.6, phaseOffset: 0.5 },
+        { x: 730, y: 596, heatDuration: 3.8, overheatDuration: 1.5, coolDuration: 2.8, phaseOffset: 0.5 },
       ],
-      exitGate: { x: 1375, y: 350 },
+      exitGate: { x: 1335, y: 355 },
     },
 
-    // CH-02: Anode Bridge — twin lifts & staggered gates (1700px)
+    // CH-02: Anode Bridge (1650px) — introduces vertical conveyor lift & twin staggered gates
     2: {
-      width: 1700,
+      width: 1650,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 50, maxSpeed: 255 },
       rheostatB: { x: 1120, y: 460, initialResistance: 45, maxSpeed: 250 },
       platforms: [
-        { x: 60, y: 580, width: 280, height: 40, label: 'INTAKE BENCH' },
+        { x: 60, y: 580, width: 270, height: 40, label: 'INTAKE BENCH' },
         { x: 865, y: 460, width: 340, height: 34, label: 'CATHODE DECK' },
         { x: 430, y: 596, width: 790, height: 36, label: 'LOWER CATWALK' },
-        { x: 1450, y: 345, width: 200, height: 34, label: 'EXIT DECK' },
+        { x: 1410, y: 345, width: 190, height: 34, label: 'EXIT DECK' },
       ],
       conveyors: [
         {
@@ -98,9 +97,9 @@
         },
         {
           node: 'B',
-          x: 1155,
+          x: 1150,
           y: 345,
-          width: 260,
+          width: 235,
           height: 28,
           direction: 1,
           zones: [
@@ -116,9 +115,9 @@
           width: 22,
           height: 538,
           indicatorY: 392,
-          cyanDuration: 2.7,
+          cyanDuration: 2.8,
           amberDuration: 1.3,
-          redDuration: 2.1,
+          redDuration: 2.0,
           phaseOffset: 0,
           label: 'GATE-A',
         },
@@ -128,9 +127,9 @@
           width: 22,
           height: 538,
           indicatorY: 392,
-          cyanDuration: 2.7,
+          cyanDuration: 2.8,
           amberDuration: 1.3,
-          redDuration: 2.1,
+          redDuration: 2.0,
           phaseOffset: 2.9,
           label: 'GATE-B',
         },
@@ -139,21 +138,21 @@
         { x: 695, y: 596, phaseOffset: 0.4 },
         { x: 985, y: 460, phaseOffset: 2.6 },
       ],
-      exitGate: { x: 1560, y: 345 },
+      exitGate: { x: 1515, y: 345 },
     },
 
-    // CH-03: Grid Bias — switchback upper return conveyor (1850px)
+    // CH-03: Grid Bias (1850px) — Eastbound lower run -> Switchback Westbound upper shuttle
     3: {
       width: 1850,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 45, maxSpeed: 260 },
-      rheostatB: { x: 1470, y: 390, initialResistance: 40, maxSpeed: 260 },
+      rheostatB: { x: 1475, y: 390, initialResistance: 40, maxSpeed: 260 },
       platforms: [
         { x: 60, y: 580, width: 290, height: 40, label: 'AMPLIFIER INTAKE' },
         { x: 375, y: 525, width: 120, height: 24, label: 'BIAS STEP' },
         { x: 930, y: 510, width: 220, height: 32, label: 'MID JUNCTION' },
         { x: 1185, y: 445, width: 140, height: 26, label: 'RACK A' },
-        { x: 1360, y: 390, width: 250, height: 34, label: 'CONTROL DECK' },
+        { x: 1360, y: 390, width: 255, height: 34, label: 'CONTROL DECK' },
         { x: 1330, y: 300, width: 115, height: 22, label: 'TOP STEP' },
         { x: 430, y: 270, width: 240, height: 34, label: 'UPPER OBSERVATORY' },
         { x: 480, y: 598, width: 720, height: 34, label: 'LOWER RETURN' },
@@ -219,7 +218,7 @@
       exitGate: { x: 510, y: 270 },
     },
 
-    // CH-04: Thermionic Drift — vertical convection shafts & twin lifts (1950px)
+    // CH-04: Thermionic Drift (1950px) — Twin vertical convection lifts over hot floor
     4: {
       width: 1950,
       spawn: { x: 95, y: 520 },
@@ -307,12 +306,12 @@
       exitGate: { x: 1800, y: 290 },
     },
 
-    // CH-05: Rectifier Array — alternating polarity rails (2100px)
+    // CH-05: Rectifier Array (2100px) — Counter-current Node B belt requires braking
     5: {
       width: 2100,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 40, maxSpeed: 270 },
-      rheostatB: { x: 970, y: 470, initialResistance: 65, maxSpeed: 260 },
+      rheostatB: { x: 990, y: 470, initialResistance: 65, maxSpeed: 260 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'POWER INTAKE' },
         { x: 360, y: 510, width: 110, height: 24, label: 'BUS STEP' },
@@ -340,7 +339,7 @@
           y: 450,
           width: 250,
           height: 28,
-          direction: -1, // Counter-current belt: dial up Node B resistance to cross safely
+          direction: -1,
           zones: [
             { start: 0, end: 0.5, multiplier: 1.3, label: '1.3×' },
             { start: 0.5, end: 1.0, multiplier: 0.8, label: '0.8×' },
@@ -406,12 +405,12 @@
       exitGate: { x: 1965, y: 380 },
     },
 
-    // CH-06: Filament Surge — high-speed surge belts & rapid anodes (2250px)
+    // CH-06: Filament Surge (2250px) — 1.5x Surge belts + fast-cycling glass anodes
     6: {
       width: 2250,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 55, maxSpeed: 285 },
-      rheostatB: { x: 1190, y: 440, initialResistance: 50, maxSpeed: 280 },
+      rheostatB: { x: 1210, y: 440, initialResistance: 50, maxSpeed: 280 },
       platforms: [
         { x: 60, y: 580, width: 290, height: 40, label: 'FURNACE ENTRY' },
         { x: 740, y: 495, width: 180, height: 30, label: 'COOLING PAD' },
@@ -511,12 +510,12 @@
       exitGate: { x: 2120, y: 330 },
     },
 
-    // CH-07: Pentode Vault — high & low dual exploration paths (2400px)
+    // CH-07: Pentode Vault (2400px) — Forking High Shielded Route vs Low Catwalk
     7: {
       width: 2400,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 45, maxSpeed: 275 },
-      rheostatB: { x: 835, y: 350, initialResistance: 45, maxSpeed: 275 },
+      rheostatB: { x: 855, y: 350, initialResistance: 45, maxSpeed: 275 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'VAULT ENTRY' },
         { x: 365, y: 505, width: 120, height: 24, label: 'STEP' },
@@ -614,12 +613,12 @@
       exitGate: { x: 2265, y: 350 },
     },
 
-    // CH-08: Harmonic Arc — 3 moving conveyors & harmonic gates (2550px)
+    // CH-08: Harmonic Arc (2550px) — 3 synchronized moving shuttles + 4 harmonic barriers
     8: {
       width: 2550,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 45, maxSpeed: 280 },
-      rheostatB: { x: 1300, y: 430, initialResistance: 45, maxSpeed: 280 },
+      rheostatB: { x: 1315, y: 430, initialResistance: 45, maxSpeed: 280 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'HARMONIC BASE' },
         { x: 870, y: 440, width: 180, height: 30, label: 'NODE DECK' },
@@ -733,12 +732,12 @@
       exitGate: { x: 2415, y: 280 },
     },
 
-    // CH-09: High Vacuum — evacuated long spans & precision zones (2650px)
+    // CH-09: High Vacuum (2650px) — Suspended vacuum pods & precision speed-zone gaps
     9: {
       width: 2650,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 50, maxSpeed: 290 },
-      rheostatB: { x: 1335, y: 430, initialResistance: 50, maxSpeed: 290 },
+      rheostatB: { x: 1350, y: 430, initialResistance: 50, maxSpeed: 290 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'AIRLOCK ENTRY' },
         { x: 760, y: 470, width: 170, height: 30, label: 'VACUUM POD 1' },
@@ -856,19 +855,19 @@
       exitGate: { x: 2520, y: 310 },
     },
 
-    // CH-10: Master Rheostat — 4-sector finale (2800px)
+    // CH-10: Master Rheostat (2850px) — 4-Sector Core Finale combining every mechanic
     10: {
-      width: 2800,
+      width: 2850,
       spawn: { x: 95, y: 520 },
       rheostatA: { x: 215, y: 580, initialResistance: 50, maxSpeed: 295 },
-      rheostatB: { x: 1425, y: 420, initialResistance: 50, maxSpeed: 295 },
+      rheostatB: { x: 1445, y: 420, initialResistance: 60, maxSpeed: 295 },
       platforms: [
         { x: 60, y: 580, width: 280, height: 40, label: 'MASTER INTAKE' },
         { x: 810, y: 465, width: 170, height: 30, label: 'CORE BRIDGE' },
         { x: 1335, y: 420, width: 220, height: 34, label: 'TRANSFORMER HUB' },
-        { x: 2010, y: 365, width: 180, height: 30, label: 'FINAL STEP' },
-        { x: 2530, y: 285, width: 220, height: 34, label: 'MASTER EXIT' },
-        { x: 430, y: 596, width: 1750, height: 36, label: 'TRANSFORMER FLOOR' },
+        { x: 2030, y: 365, width: 180, height: 30, label: 'FINAL STEP' },
+        { x: 2570, y: 275, width: 220, height: 34, label: 'MASTER EXIT' },
+        { x: 430, y: 596, width: 1780, height: 36, label: 'TRANSFORMER FLOOR' },
       ],
       conveyors: [
         {
@@ -893,14 +892,14 @@
           ],
         },
         {
-          node: 'A',
+          node: 'B',
           x: 1005,
           y: 445,
           width: 300,
           height: 28,
-          direction: 1,
+          direction: -1, // Counter-current approach to Transformer Hub
           zones: [
-            { start: 0, end: 0.5, multiplier: 1.4, label: '1.4×' },
+            { start: 0, end: 0.5, multiplier: 1.35, label: '1.35×' },
             { start: 0.5, end: 1.0, multiplier: 0.75, label: '0.75×' },
           ],
         },
@@ -911,13 +910,13 @@
           width: 265,
           height: 28,
           direction: 1,
-          motion: { endX: 1715, endY: 390, period: 4.8, phase: 0 },
+          motion: { endX: 1730, endY: 390, period: 4.8, phase: 0 },
         },
         {
-          node: 'B',
-          x: 2215,
-          y: 295,
-          width: 285,
+          node: 'A',
+          x: 2235,
+          y: 285,
+          width: 305,
           height: 28,
           direction: 1,
           zones: [
@@ -952,7 +951,7 @@
           label: 'GATE-B',
         },
         {
-          x: 1745,
+          x: 1755,
           y: 58,
           width: 22,
           height: 538,
@@ -964,11 +963,11 @@
           label: 'GATE-C',
         },
         {
-          x: 2350,
+          x: 2380,
           y: 58,
           width: 22,
           height: 538,
-          indicatorY: 230,
+          indicatorY: 220,
           cyanDuration: 2.1,
           amberDuration: 1.1,
           redDuration: 2.2,
@@ -980,11 +979,11 @@
         { x: 600, y: 596, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 0.2 },
         { x: 895, y: 465, heatDuration: 2.4, overheatDuration: 1.7, coolDuration: 1.9, phaseOffset: 1.4 },
         { x: 1290, y: 596, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 2.6 },
-        { x: 1840, y: 596, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 0.8 },
-        { x: 2100, y: 365, heatDuration: 2.4, overheatDuration: 1.7, coolDuration: 1.9, phaseOffset: 3.2 },
+        { x: 1850, y: 596, heatDuration: 2.3, overheatDuration: 1.8, coolDuration: 1.9, phaseOffset: 0.8 },
+        { x: 2120, y: 365, heatDuration: 2.4, overheatDuration: 1.7, coolDuration: 1.9, phaseOffset: 3.2 },
       ],
       checkpoints: [{ x: 1370, y: 420 }],
-      exitGate: { x: 2665, y: 285 },
+      exitGate: { x: 2705, y: 275 },
     },
   });
 
