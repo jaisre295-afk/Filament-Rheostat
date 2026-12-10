@@ -60,6 +60,7 @@
 
       this.barriers = design.barriers.map((cfg) => new FR.PhaseBarrier(cfg));
       this.hazards = design.hazards.map((cfg) => new FR.GlassAnodeHazard(cfg));
+      this.checkpoints = (design.checkpoints || []).map((cfg) => new FR.Checkpoint(cfg));
       this.exitGate = new FR.ExitGate(design.exitGate);
       this.player = new FR.Player(design.spawn);
 
@@ -87,7 +88,10 @@
       for (const hazard of this.hazards) {
         hazard.reset();
       }
-      this.player.reset();
+      for (const cp of this.checkpoints) {
+        cp.reset();
+      }
+      this.player.resetToInitialSpawn();
       this._snapCamera();
     }
 
@@ -116,6 +120,10 @@
 
       if (!this.exitGate.activated) {
         this.player.update(dt, input, this.platforms, audio, this.barriers, this.worldWidth);
+
+        for (const cp of this.checkpoints) {
+          cp.update(dt, this.player, audio);
+        }
 
         for (const hazard of this.hazards) {
           if (hazard.intersectsPlayer(this.player)) {
@@ -243,6 +251,10 @@
 
       for (const hazard of this.hazards) {
         hazard.render(ctx, glowQuality);
+      }
+
+      for (const cp of this.checkpoints) {
+        cp.render(ctx, glowQuality);
       }
 
       this.rheostatA.render(ctx, glowQuality);

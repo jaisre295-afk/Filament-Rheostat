@@ -5,6 +5,8 @@
    */
   class Player {
   constructor({ x, y }) {
+    this.initialSpawnX = x;
+    this.initialSpawnY = y;
     this.spawnX = x;
     this.spawnY = y;
 
@@ -35,6 +37,17 @@
       this.earlyReleaseGravityMult = 2.5;
       this.maxFallSpeed = 820;
       this.jumpVelocity = -685;
+  }
+
+  setSpawn(x, y) {
+    this.spawnX = x;
+    this.spawnY = y;
+  }
+
+  resetToInitialSpawn() {
+    this.spawnX = this.initialSpawnX;
+    this.spawnY = this.initialSpawnY;
+    this.reset();
   }
 
   reset() {
