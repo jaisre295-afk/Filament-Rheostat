@@ -60,6 +60,11 @@
       hudBBar: document.getElementById('hud-b-bar'),
       hudFps: document.getElementById('hud-fps'),
       hudRunTimer: document.getElementById('hud-run-timer'),
+      hudMissionPill: document.getElementById('hud-mission-pill'),
+      hudMissionObjective: document.getElementById('hud-mission-objective'),
+      hudMissionBriefing: document.getElementById('hud-mission-briefing'),
+      hudBriefingTitle: document.getElementById('hud-briefing-title'),
+      hudBriefingText: document.getElementById('hud-briefing-text'),
       btnBackMenu: document.getElementById('btn-back-menu'),
       hudTutorial: document.getElementById('hud-tutorial'),
       hudTutorialText: document.getElementById('hud-tutorial-text'),
@@ -89,6 +94,7 @@
     this._previewSkinId = this._game.skins.getEquippedSkin().id;
     this._skinFilter = 'ALL';
     this._skinPreviewRaf = null;
+    this._briefingTimer = null;
 
     this._bindEvents();
     this._updateMenuSkinBadge();
@@ -207,6 +213,12 @@
       this._game.returnToMenu();
       this.showMainMenu();
     });
+
+    if (this._els.hudMissionBriefing) {
+      this._els.hudMissionBriefing.addEventListener('click', () => {
+        this._hideMissionBriefing();
+      });
+    }
 
     this._els.btnDismissTutorial.addEventListener('click', () => {
       unlockAndClick(480);
@@ -375,12 +387,44 @@
     this._els.hudChamberCode.textContent = chamber.code;
     this._els.hudChamberTitle.textContent = chamber.title.toUpperCase();
     this._activeParTime = chamber.parTime || 40;
+
+    if (chamber.mission) {
+      this._els.hudMissionPill.classList.remove('is-complete');
+      this._els.hudMissionObjective.textContent = chamber.mission.hudObjective;
+      this._showMissionBriefing(chamber.code, chamber.mission);
+    }
+
     if (this._game.scene) {
       this._updateTelemetryHUD(this._game.scene.getTelemetry());
     }
   }
 
+  _showMissionBriefing(code, mission) {
+    if (this._briefingTimer) clearTimeout(this._briefingTimer);
+    this._els.hudBriefingTitle.textContent = `${code} · ${mission.title}`;
+    this._els.hudBriefingText.textContent = mission.briefing;
+    this._els.hudMissionBriefing.hidden = false;
+    this._briefingTimer = setTimeout(() => {
+      this._hideMissionBriefing();
+    }, 4500);
+  }
+
+  _hideMissionBriefing() {
+    if (this._briefingTimer) {
+      clearTimeout(this._briefingTimer);
+      this._briefingTimer = null;
+    }
+    if (this._els.hudMissionBriefing) {
+      this._els.hudMissionBriefing.hidden = true;
+    }
+  }
+
   _showCompletionModal(chamber, rewardSummary = {}) {
+    this._hideMissionBriefing();
+    if (this._els.hudMissionPill && chamber.mission) {
+      this._els.hudMissionPill.classList.add('is-complete');
+      this._els.hudMissionObjective.textContent = `✓ ${chamber.mission.title} — COMPLETE`;
+    }
     this._completedChamberId = chamber.id;
     const stars = rewardSummary.stars || 1;
     const ratingLabels = {

@@ -14,6 +14,11 @@
       parTime: 28,
       rewardTitle: 'Cathode Ignition Seal',
       description: 'Initial heater warm-up and low-voltage busbar traversal.',
+      mission: {
+        title: 'Calibrate First Circuit',
+        briefing: 'Adjust Rheostat A to cross Conveyor A, pass GATE-A on Cyan/Amber, and reach the Exit Airlock.',
+        hudObjective: 'Adjust Rheostat A & reach Exit Airlock',
+      },
       unlockedByDefault: true,
       geometryModule: null,
       environment: {
@@ -35,6 +40,11 @@
       parTime: 34,
       rewardTitle: 'Busbar Phase Key',
       description: 'Suspended copper-busbar gaps with timed relay gates.',
+      mission: {
+        title: 'Dual-Node Relay',
+        briefing: 'Use both Node A (Amber) and Node B (Cyan) conveyors while avoiding the twin glass anodes.',
+        hudObjective: 'Calibrate Nodes A & B and clear twin gates',
+      },
       unlockedByDefault: true,
       geometryModule: null,
       environment: {
@@ -56,6 +66,11 @@
       parTime: 38,
       rewardTitle: 'Grid Bias Compensator',
       description: 'Variable resistance platforms controlled by rotary rheostats.',
+      mission: {
+        title: 'Reverse Polarity Ascent',
+        briefing: 'Cross the lower bench, climb the eastern racks, and ride Westbound Conveyor B to the upper exit.',
+        hudObjective: 'Ride Westbound Conveyor B to Upper Observatory',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -77,6 +92,11 @@
       parTime: 42,
       rewardTitle: 'Convection Stabilizer',
       description: 'Vertical convection shafts above overdriven power triodes.',
+      mission: {
+        title: 'Twin-Lift Ascension',
+        briefing: 'Time both vertical conveyor lifts above the 3-anode floor and secure the mid-chamber checkpoint.',
+        hudObjective: 'Ascend both vertical lifts safely',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -98,6 +118,11 @@
       parTime: 46,
       rewardTitle: 'Dual-Polarity Rectifier',
       description: 'Alternating polarity rails requiring synchronized phase jumps.',
+      mission: {
+        title: 'Counter-Current Brake',
+        briefing: 'Increase Node B resistance (+) to slow the counter-current belt and cross all 3 timed laser barriers.',
+        hudObjective: 'Brake Counter-Current Belt B & clear 3 gates',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -119,6 +144,11 @@
       parTime: 50,
       rewardTitle: 'Thermal Surge Limiter',
       description: 'Thermal overload chambers with decaying tungsten bridges.',
+      mission: {
+        title: 'Surge Modulation',
+        briefing: 'Modulate resistance before entering 1.5× surge zones to avoid the 4 rapid-heating glass anodes.',
+        hudObjective: 'Control 1.5× surge belts & dodge 4 anodes',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -140,6 +170,11 @@
       parTime: 54,
       rewardTitle: 'Pentode Shield Matrix',
       description: 'Multi-grid shielding puzzles and shielded cathode lifts.',
+      mission: {
+        title: 'Vault Route Mastery',
+        briefing: 'Navigate the High Shielded Shuttle or Low Anode Catwalk, then ride the final lift to the exit.',
+        hudObjective: 'Clear High or Low Vault path to Exit Airlock',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -161,6 +196,11 @@
       parTime: 58,
       rewardTitle: 'Harmonic Resonance Core',
       description: 'Resonant frequency platforms tuned to vacuum-tube harmonics.',
+      mission: {
+        title: 'Harmonic Synchronization',
+        briefing: 'Ride 3 oscillating conveyor shuttles in rhythm with 4 harmonic-phased laser barriers.',
+        hudObjective: 'Cross 3 moving shuttles & 4 harmonic gates',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -182,6 +222,11 @@
       parTime: 62,
       rewardTitle: 'High-Vacuum Manometer',
       description: 'Low-gravity evacuated glass conduits and magnetic coils.',
+      mission: {
+        title: 'Zero-Margin Suspension',
+        briefing: 'Cross suspended vacuum pods using 0.65×/1.55× speed zones without breaching the 4 laser gates.',
+        hudObjective: 'Traverse suspended pods & 4 laser gates',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {
@@ -203,6 +248,11 @@
       parTime: 70,
       rewardTitle: 'Master Rheostat Crown',
       description: 'Final stabilization of the central laboratory transformer.',
+      mission: {
+        title: 'Master Transformer Stabilization',
+        briefing: 'Conquer the 4-sector gauntlet—vertical lift, counter-current belt, moving shuttle, and final surge.',
+        hudObjective: 'Stabilize all 4 sectors & reach Master Exit',
+      },
       unlockedByDefault: false,
       geometryModule: null,
       environment: {

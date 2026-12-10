@@ -1006,6 +1006,58 @@ kbd {
   gap: 8px;
 }
 
+.hud-mission-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-mission-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 0.74rem;
+  color: var(--text-primary);
+  border-color: rgba(184, 145, 80, 0.35);
+}
+
+.hud-mission-pill.is-complete {
+  border-color: rgba(91, 200, 248, 0.55);
+  color: var(--cathode-cyan);
+}
+
+.hud-briefing {
+  max-width: min(520px, 90vw);
+  padding: 16px 20px;
+  text-align: center;
+  border-color: rgba(255, 157, 46, 0.5);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.hud-briefing__kicker {
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: var(--tungsten-amber);
+  margin-bottom: 4px;
+}
+
+.hud-briefing__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.hud-briefing__text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
 .hud-tutorial {
   display: inline-flex;
   align-items: center;
