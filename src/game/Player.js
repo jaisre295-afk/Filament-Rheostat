@@ -45,6 +45,13 @@
     this._particles = [];
     this._emitAccum = 0;
 
+    // Purely visual animation springs (never affect physics/hitboxes)
+    this._scaleX = 1;
+    this._scaleY = 1;
+    this._leanAngle = 0;
+    this._airBlend = 0;
+    this._preLandVy = 0;
+
       // Tuned platformer constants (1280x720 logical space)
       this.moveAccel = 2200;
       this.airAccel = 1850;
@@ -81,6 +88,10 @@
       this._currentSurfaceVx = 0;
       this._wasGrounded = false;
       this._particles = [];
+      this._scaleX = 1;
+      this._scaleY = 1;
+      this._leanAngle = 0;
+      this._airBlend = 0;
     }
 
   update(dt, input, platforms, audio, barriers = [], worldWidth = 1280) {
@@ -170,6 +181,7 @@
     }
 
     // Vertical movement with swept landing check so player never falls through platforms or moving lifts
+    this._preLandVy = this.vy;
     const prevBottom = this.y + this.height;
     this.y += this.vy * dt + carryDy;
     this._resolveVerticalCollisions(platforms, prevBottom);
@@ -181,11 +193,33 @@
       audio.playLand();
     }
 
+    // Trigger squash/stretch impulses on jump and land
+    if (justJumped) {
+      this._scaleX = 0.84;
+      this._scaleY = 1.18;
+    } else if (justLanded) {
+      const impact = Math.min(1, Math.max(0.35, this._preLandVy / 700));
+      this._scaleX = 1 + 0.22 * impact;
+      this._scaleY = 1 - 0.18 * impact;
+    }
+
+    // Smoothly spring squash/stretch back to (1, 1)
+    const spring = Math.min(1, 14 * dt);
+    this._scaleX += (1 - this._scaleX) * spring;
+    this._scaleY += (1 - this._scaleY) * spring;
+
+    // Smooth forward lean when running & airborne pose blending
+    const targetLean = this.grounded ? (this.vx / this.maxSpeed) * this.facing * 0.095 : 0;
+    this._leanAngle += (targetLean - this._leanAngle) * Math.min(1, 12 * dt);
+
+    const targetAir = this.grounded ? 0 : 1;
+    this._airBlend += (targetAir - this._airBlend) * Math.min(1, 14 * dt);
+
     // Walk animation phase & cosmetic skin particle effects
     this._animTime += dt;
     const isMoving = Math.abs(this.vx) > 20 || !this.grounded;
     if (this.grounded && Math.abs(this.vx) > 12) {
-      this._walkCycle += dt * (Math.abs(this.vx) * 0.045);
+      this._walkCycle += dt * (Math.abs(this.vx) * 0.052);
       if (audio && Math.abs(this.vx) > 45) {
         audio.playFootstep();
       }
@@ -307,8 +341,11 @@
 
     render(ctx, glowQuality = 'high') {
       const cx = this.x + this.width * 0.5;
-      const cy = this.y + this.height * 0.5;
-      const stride = this.grounded ? Math.sin(this._walkCycle) * 5 : 4;
+      const bottomY = this.y + this.height;
+      const runFactor = this.grounded ? Math.min(1, Math.abs(this.vx) / this.maxSpeed) : 0;
+      const stride = Math.sin(this._walkCycle) * 7.5 * runFactor;
+      const runBounce = this.grounded && runFactor > 0.08 ? -Math.abs(Math.sin(this._walkCycle)) * 2.2 * runFactor : 0;
+      const idleBob = this.grounded && runFactor <= 0.08 ? Math.sin(this._animTime * 2.8) * 1.2 : 0;
       const palette = (this.skin && this.skin.palette) || DEFAULT_PALETTE;
 
       // Render subtle world-space cosmetic skin particles behind the scientist
@@ -325,18 +362,36 @@
         ctx.restore();
       }
 
-      const idleBob = this.grounded && Math.abs(this.vx) < 10 ? Math.sin(this._animTime * 2.8) * 1.1 : 0;
+      const pose = {
+        stride,
+        airBlend: this._airBlend,
+        isRising: this.vy < -40,
+        armSwing: Math.sin(this._walkCycle) * 5.5 * runFactor,
+      };
 
+      // Anchor squash/stretch at feet (bottomY) so feet stay planted on platforms
       ctx.save();
-      ctx.translate(cx, cy + idleBob);
-      ctx.scale(this.facing, 1);
-      Player.drawScientist(ctx, palette, stride, glowQuality, this._animTime);
+      ctx.translate(cx, bottomY + runBounce + idleBob);
+      ctx.scale(this.facing * this._scaleX, this._scaleY);
+      ctx.rotate(this._leanAngle);
+      ctx.translate(0, -this.height * 0.5);
+      Player.drawScientist(ctx, palette, stride, glowQuality, this._animTime, pose);
       ctx.restore();
     }
 
-    static drawScientist(ctx, palette = DEFAULT_PALETTE, stride = 0, glowQuality = 'high', animTime = 0) {
+    static drawScientist(
+      ctx,
+      palette = DEFAULT_PALETTE,
+      stride = 0,
+      glowQuality = 'high',
+      animTime = 0,
+      pose = null
+    ) {
       const style = palette.accentStyle || 'standard';
       const pulse = 0.78 + 0.22 * Math.sin(animTime * 4.2);
+      const airBlend = pose ? pose.airBlend : 0;
+      const isRising = pose ? pose.isRising : false;
+      const armSwing = pose ? pose.armSwing : Math.sin(animTime * 2.2) * 1.2;
 
       // Quantum suit orbiting halo behind scientist
       if (style === 'quantum') {
@@ -352,6 +407,19 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      // Back arm (behind torso, swinging opposite to front leg)
+      ctx.save();
+      ctx.strokeStyle = palette.legs;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      const backArmEndX = 2 - armSwing - airBlend * (isRising ? -3 : 4);
+      const backArmEndY = 7 - airBlend * (isRising ? 7 : 5);
+      ctx.beginPath();
+      ctx.moveTo(2, -4);
+      ctx.lineTo(backArmEndX, backArmEndY);
+      ctx.stroke();
+      ctx.restore();
 
       // Backpack mini vacuum-tube cell (double tank for space, finned for plasma)
       ctx.fillStyle = palette.helmet;
@@ -371,12 +439,12 @@
         ctx.fill();
       }
 
-      // Glowing filament inside backpack
+      // Glowing filament inside backpack (pulses gently)
       ctx.save();
       ctx.fillStyle = palette.filament;
       if (glowQuality !== 'low') {
         ctx.shadowColor = palette.filamentGlow;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 10 * pulse;
       }
       ctx.fillRect(-14, -6, 3, 12);
       if (style === 'prime' || style === 'space' || style === 'elite') {
@@ -384,15 +452,25 @@
       }
       ctx.restore();
 
-      // Legs
+      // Legs (blends smoothly between grounded stride and jump/fall pose)
       ctx.strokeStyle = palette.legs;
       ctx.lineWidth = style === 'industrial' ? 6 : 5;
       ctx.lineCap = 'round';
+      const airBackX = isRising ? -7 : -6;
+      const airBackY = isRising ? 21 : 23;
+      const airFrontX = isRising ? 6 : 6;
+      const airFrontY = isRising ? 18 : 23;
+
+      const leftFootX = (-4 - stride) * (1 - airBlend) + airBackX * airBlend;
+      const leftFootY = 24 * (1 - airBlend) + airBackY * airBlend;
+      const rightFootX = (4 + stride) * (1 - airBlend) + airFrontX * airBlend;
+      const rightFootY = 24 * (1 - airBlend) + airFrontY * airBlend;
+
       ctx.beginPath();
       ctx.moveTo(-4, 12);
-      ctx.lineTo(-4 - stride, 24);
+      ctx.lineTo(leftFootX, leftFootY);
       ctx.moveTo(4, 12);
-      ctx.lineTo(4 + stride, 24);
+      ctx.lineTo(rightFootX, rightFootY);
       ctx.stroke();
 
       // Futuristic lab coat / exosuit torso
@@ -454,6 +532,19 @@
       } else {
         ctx.fillRect(-9, 1, 18, 4);
       }
+
+      // Front arm (swinging opposite to back arm, raised during jump/fall)
+      ctx.save();
+      ctx.strokeStyle = palette.torsoBorder;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      const frontArmEndX = -2 + armSwing + airBlend * (isRising ? 4 : 5);
+      const frontArmEndY = 8 - airBlend * (isRising ? 8 : 4);
+      ctx.beginPath();
+      ctx.moveTo(-2, -4);
+      ctx.lineTo(frontArmEndX, frontArmEndY);
+      ctx.stroke();
+      ctx.restore();
 
       // Helmet & accessories
       const helmetR = style === 'space' ? 11.5 : 10;
