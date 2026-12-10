@@ -705,6 +705,10 @@ kbd {
 }
 
 .completion-skin-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
   padding: 10px 14px;
   border-radius: 6px;
   background: rgba(91, 200, 248, 0.12);
@@ -712,6 +716,15 @@ kbd {
   color: var(--cathode-cyan);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+.completion-milestone {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(15, 18, 22, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  font-size: 0.74rem;
   text-align: center;
 }
 

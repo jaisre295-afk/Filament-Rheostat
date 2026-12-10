@@ -57,12 +57,14 @@
       hudBReadout: document.getElementById('hud-b-readout'),
       hudBBar: document.getElementById('hud-b-bar'),
       hudFps: document.getElementById('hud-fps'),
+      hudRunTimer: document.getElementById('hud-run-timer'),
       btnBackMenu: document.getElementById('btn-back-menu'),
       hudTutorial: document.getElementById('hud-tutorial'),
       hudTutorialText: document.getElementById('hud-tutorial-text'),
       btnDismissTutorial: document.getElementById('btn-dismiss-tutorial'),
 
       completionModal: document.getElementById('completion-modal'),
+      completionRatingBadge: document.getElementById('completion-rating-badge'),
       completionTitle: document.getElementById('completion-title'),
       completionStars: document.getElementById('completion-stars'),
       completionTime: document.getElementById('completion-time'),
@@ -70,6 +72,9 @@
       completionFaults: document.getElementById('completion-faults'),
       completionRewardTitle: document.getElementById('completion-reward-title'),
       completionSkinUnlock: document.getElementById('completion-skin-unlock'),
+      completionSkinText: document.getElementById('completion-skin-text'),
+      btnCompleteEquip: document.getElementById('btn-complete-equip'),
+      completionNextMilestone: document.getElementById('completion-next-milestone'),
       completionDesc: document.getElementById('completion-desc'),
       btnCompleteMenu: document.getElementById('btn-complete-menu'),
       btnCompleteReplay: document.getElementById('btn-complete-replay'),
@@ -77,6 +82,8 @@
     };
 
     this._completedChamberId = 1;
+    this._activeParTime = 28;
+    this._unlockedSkinId = null;
     this._previewSkinId = this._game.skins.getEquippedSkin().id;
 
     this._bindEvents();
@@ -199,6 +206,15 @@
     this._els.btnCompleteReplay.addEventListener('click', () => {
       unlockAndClick(680);
       this._launchChamber(this._completedChamberId);
+    });
+
+    this._els.btnCompleteEquip.addEventListener('click', () => {
+      if (this._unlockedSkinId && this._game.skins.equip(this._unlockedSkinId)) {
+        unlockAndClick(820);
+        this._els.btnCompleteEquip.textContent = 'EQUIPPED';
+        this._els.btnCompleteEquip.disabled = true;
+        this._updateMenuSkinBadge();
+      }
     });
 
     this._els.btnCompleteNext.addEventListener('click', () => {
@@ -338,6 +354,7 @@
 
     this._els.hudChamberCode.textContent = chamber.code;
     this._els.hudChamberTitle.textContent = chamber.title.toUpperCase();
+    this._activeParTime = chamber.parTime || 40;
     if (this._game.scene) {
       this._updateTelemetryHUD(this._game.scene.getTelemetry());
     }
@@ -346,7 +363,13 @@
   _showCompletionModal(chamber, rewardSummary = {}) {
     this._completedChamberId = chamber.id;
     const stars = rewardSummary.stars || 1;
+    const ratingLabels = {
+      3: '★★★ MASTER CALIBRATION · 3/3 STARS',
+      2: '★★☆ PRECISION CLEAR · 2/3 STARS (UNDER PAR & 0 FAULTS FOR 3★)',
+      1: '★☆☆ CHAMBER CLEARED · 1/3 STARS (BEAT PAR OR 0 FAULTS FOR 2★)',
+    };
 
+    this._els.completionRatingBadge.textContent = ratingLabels[stars] || ratingLabels[1];
     this._els.completionTitle.textContent = `${chamber.code} · ${chamber.title.toUpperCase()} COMPLETE`;
 
     const starNodes = this._els.completionStars.querySelectorAll('.star-icon');
@@ -361,10 +384,22 @@
       rewardSummary.rewardTitle || chamber.rewardTitle || 'Calibration Seal';
 
     if (rewardSummary.unlockedSkin) {
+      this._unlockedSkinId = rewardSummary.unlockedSkin.id;
       this._els.completionSkinUnlock.hidden = false;
-      this._els.completionSkinUnlock.textContent = `NEW SUIT UNLOCKED: ${rewardSummary.unlockedSkin.name.toUpperCase()}`;
+      this._els.completionSkinText.textContent = `NEW SUIT UNLOCKED: ${rewardSummary.unlockedSkin.name.toUpperCase()}`;
+      this._els.btnCompleteEquip.textContent = 'EQUIP SUIT';
+      this._els.btnCompleteEquip.disabled = false;
     } else {
+      this._unlockedSkinId = null;
       this._els.completionSkinUnlock.hidden = true;
+    }
+
+    if (rewardSummary.nextLockedSkin) {
+      const ns = rewardSummary.nextLockedSkin;
+      this._els.completionNextMilestone.hidden = false;
+      this._els.completionNextMilestone.textContent = `NEXT SUIT MILESTONE: ${ns.name} (${ns.progressCount}/${ns.requiredCompleted} Chambers Cleared)`;
+    } else {
+      this._els.completionNextMilestone.hidden = true;
     }
 
     const hasNext = chamber.id < 10;
@@ -392,6 +427,10 @@
 
     this._els.hudBReadout.textContent = `${nodeB.resistance}Ω · ${nodeB.conveyorSpeed} px/s`;
     this._els.hudBBar.style.width = `${speedPctB}%`;
+
+    if (this._els.hudRunTimer && typeof telemetry.elapsedTime === 'number') {
+      this._els.hudRunTimer.textContent = `${telemetry.elapsedTime.toFixed(1)}s · PAR ${this._activeParTime}s`;
+    }
 
     if (telemetry.tutorialTip && telemetry.tutorialTip.text) {
       this._els.hudTutorial.hidden = false;

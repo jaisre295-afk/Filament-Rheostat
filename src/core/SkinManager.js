@@ -145,6 +145,10 @@
       return found || skins[0];
     }
 
+    getNextLockedSkin() {
+      return this.getSkins().find((s) => !s.unlocked) || null;
+    }
+
     equip(skinId) {
       const target = this.getSkins().find((s) => s.id === skinId);
       if (!target || !target.unlocked) return false;

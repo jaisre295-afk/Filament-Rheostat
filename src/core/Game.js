@@ -118,6 +118,7 @@
               this._onChamberComplete(active, {
                 ...rewardSummary,
                 unlockedSkin: newlyUnlockedSkin,
+                nextLockedSkin: this.skins.getNextLockedSkin(),
               });
             }
           }

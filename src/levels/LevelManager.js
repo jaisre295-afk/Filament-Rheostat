@@ -15,7 +15,13 @@
       try {
         const raw = localStorage.getItem(PROGRESS_KEY);
         if (!raw) {
-          return { unlockedIds: [1, 2], completedIds: [], bestStars: {}, bestTimes: {} };
+          return {
+            unlockedIds: [1, 2],
+            completedIds: [],
+            bestStars: {},
+            bestTimes: {},
+            earnedRewards: [],
+          };
         }
         const parsed = JSON.parse(raw);
         return {
@@ -23,9 +29,16 @@
           completedIds: Array.isArray(parsed.completedIds) ? parsed.completedIds : [],
           bestStars: parsed.bestStars && typeof parsed.bestStars === 'object' ? parsed.bestStars : {},
           bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
+          earnedRewards: Array.isArray(parsed.earnedRewards) ? parsed.earnedRewards : [],
         };
       } catch {
-        return { unlockedIds: [1, 2], completedIds: [], bestStars: {}, bestTimes: {} };
+        return {
+          unlockedIds: [1, 2],
+          completedIds: [],
+          bestStars: {},
+          bestTimes: {},
+          earnedRewards: [],
+        };
       }
     }
 
@@ -57,6 +70,10 @@
 
     getTotalStars() {
       return Object.values(this._progress.bestStars).reduce((sum, s) => sum + (Number(s) || 0), 0);
+    }
+
+    getEarnedRewards() {
+      return [...this._progress.earnedRewards];
     }
 
     loadChamber(id) {
@@ -111,6 +128,11 @@
         this._progress.bestTimes[id] = Number(clearTime.toFixed(1));
       }
 
+      const rewardTitle = chamber ? chamber.rewardTitle : '';
+      if (rewardTitle && !this._progress.earnedRewards.includes(rewardTitle)) {
+        this._progress.earnedRewards.push(rewardTitle);
+      }
+
       const nextId = id + 1;
       let nextChamberUnlocked = false;
       if (nextId <= FR.LEVEL_MANIFEST.length && !this._progress.unlockedIds.includes(nextId)) {
@@ -127,7 +149,7 @@
         clearTime: Number(clearTime.toFixed(1)),
         faults,
         parTime,
-        rewardTitle: chamber ? chamber.rewardTitle : '',
+        rewardTitle,
         nextChamberUnlocked,
       };
     }

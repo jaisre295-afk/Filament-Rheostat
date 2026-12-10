@@ -252,6 +252,8 @@
           maxSpeed: this.rheostatB.maxSpeed,
         },
         tutorialTip: this.tutorial.getCurrentTip(),
+        elapsedTime: this.elapsedTime,
+        faultCount: this.faultCount,
       };
     }
 

@@ -293,6 +293,7 @@
         </div>
 
         <div class="hud-actions">
+          <span id="hud-run-timer" class="lab-panel hud-pill mono">0.0s · PAR 28s</span>
           <span id="hud-fps" class="lab-panel hud-pill mono" hidden>60 FPS</span>
           <button id="btn-back-menu" class="lab-btn lab-btn--compact mono" type="button">
             ESC · MENU
@@ -331,7 +332,7 @@
 
         <header class="modal-header">
           <div>
-            <div class="mono modal-kicker">THERMIONIC CIRCUIT STABILIZED</div>
+            <div id="completion-rating-badge" class="mono modal-kicker">THERMIONIC CIRCUIT STABILIZED</div>
             <h2 id="completion-title" class="modal-title">CH-01 COMPLETE</h2>
           </div>
           <div id="completion-stars" class="completion-stars" aria-label="Star Rating">
@@ -361,7 +362,11 @@
             <span class="accent-amber">CALIBRATION REWARD:</span>
             <span id="completion-reward-title">Cathode Ignition Seal</span>
           </div>
-          <div id="completion-skin-unlock" class="completion-skin-banner mono" hidden></div>
+          <div id="completion-skin-unlock" class="completion-skin-banner mono" hidden>
+            <span id="completion-skin-text">NEW SUIT UNLOCKED</span>
+            <button id="btn-complete-equip" class="icon-btn mono" type="button">EQUIP SUIT</button>
+          </div>
+          <div id="completion-next-milestone" class="completion-milestone mono" hidden></div>
           <p id="completion-desc" class="hud-notice-desc">
             Exit airlock reached. Next test chamber unlocked and saved.
           </p>
