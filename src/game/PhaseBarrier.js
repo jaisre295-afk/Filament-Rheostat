@@ -87,6 +87,25 @@
       return PHASE_CONFIG[this.phase].solid;
     }
 
+    get isDangerous() {
+      return this.phase === PHASES.RED;
+    }
+
+    /**
+     * Fair beam hitbox check; only dangerous during RED (LOCK) phase.
+     * CYAN and AMBER phases allow the player to pass safely.
+     */
+    intersectsPlayer(player) {
+      if (!this.isDangerous) return false;
+      const padX = 4;
+      return (
+        player.x < this.right - padX &&
+        player.x + player.width > this.left + padX &&
+        player.y < this.bottom &&
+        player.y + player.height > this.top
+      );
+    }
+
     reset() {
       this._elapsed = this.phaseOffset % this.cycleDuration;
       if (this._elapsed < 0) this._elapsed += this.cycleDuration;
@@ -221,6 +240,14 @@
       const by = cy - boxH * 0.5;
 
       ctx.save();
+      if (this.phase === PHASES.AMBER) {
+        const warnPulse = 0.5 + 0.5 * Math.sin(this._pulseTimer * 18);
+        ctx.strokeStyle = `rgba(255, 168, 46, ${0.35 + warnPulse * 0.55})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx - 3, by - 3, boxW + 6, boxH + 6, 6);
+        ctx.stroke();
+      }
       ctx.fillStyle = 'rgba(13, 16, 20, 0.92)';
       ctx.strokeStyle = colorStr;
       ctx.lineWidth = 1.4;

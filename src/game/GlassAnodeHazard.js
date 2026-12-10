@@ -198,6 +198,15 @@
       ctx.fillRect(barX + 1, barY + 1, Math.max(0, (barW - 2) * h), barH - 2);
 
       if (isWarn || isHot) {
+        // Rising thermal warning / overheat pulse ring around dome
+        const ringY = this.baseY - 14 - ((this._pulseTimer * (isHot ? 55 : 32)) % (this.height - 14));
+        const ringAlpha = isHot ? 0.75 * flicker : 0.45 * flicker;
+        ctx.strokeStyle = isHot ? `rgba(255, 90, 79, ${ringAlpha})` : `rgba(255, 190, 85, ${ringAlpha})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(this.centerX, ringY, domeR + 3, 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
         ctx.fillStyle = isHot ? '#ff5a4f' : '#ffbe55';
         ctx.font = '700 9px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';

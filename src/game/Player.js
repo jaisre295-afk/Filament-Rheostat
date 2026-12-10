@@ -117,8 +117,6 @@
       const gravMult = this.vy < 0 && !jumpHeld ? this.earlyReleaseGravityMult : 1;
       this.vy = Math.min(this.maxFallSpeed, this.vy + this.gravity * gravMult * dt);
 
-    const activeBarriers = barriers.filter((b) => b.isSolid);
-
     // Horizontal movement (own velocity + smoothly interpolated conveyor zone velocity + platform motion delta)
     let targetSurfaceVx = 0;
     let carryDx = 0;
@@ -139,8 +137,6 @@
 
     const moveDx = (this.vx + this._currentSurfaceVx) * dt + carryDx;
     this.x += moveDx;
-    // Only solid active barriers block horizontally so climbing onto elevated platforms never snags
-    this._resolveHorizontalCollisions(activeBarriers, moveDx);
 
     // Clamp to world stage bounds
     if (this.x < 16) {
@@ -154,12 +150,7 @@
     // Vertical movement with swept landing check so player never falls through platforms or moving lifts
     const prevBottom = this.y + this.height;
     this.y += this.vy * dt + carryDy;
-    this._resolveVerticalCollisions(platforms, activeBarriers, prevBottom);
-
-    // Respawn if fallen below bench
-    if (this.y > 760) {
-      this.reset();
-    }
+    this._resolveVerticalCollisions(platforms, prevBottom);
 
     // Walk animation phase
     if (this.grounded && Math.abs(this.vx) > 12) {
@@ -169,40 +160,11 @@
     }
   }
 
-  _resolveHorizontalCollisions(colliders, moveDx = 0) {
-    for (const p of colliders) {
-      if (
-        this.x < p.right &&
-        this.x + this.width > p.left &&
-        this.y < p.bottom &&
-        this.y + this.height > p.top
-      ) {
-        if (moveDx > 0) {
-          this.x = p.left - this.width;
-          this.vx = 0;
-        } else if (moveDx < 0) {
-          this.x = p.right;
-          this.vx = 0;
-        } else {
-          // Eject cleanly to nearest edge if a barrier locked while overlapping
-          const overlapLeft = this.x + this.width - p.left;
-          const overlapRight = p.right - this.x;
-          if (overlapLeft <= overlapRight) {
-            this.x = p.left - this.width;
-          } else {
-            this.x = p.right;
-          }
-          this.vx = 0;
-        }
-      }
-    }
-  }
-
-  _resolveVerticalCollisions(platforms, activeBarriers, prevBottom) {
+  _resolveVerticalCollisions(platforms, prevBottom) {
     this.grounded = false;
     this.standingPlatform = null;
 
-    // 1. One-way top-surface landing for platforms & moving conveyors (swept prevBottom check)
+    // One-way top-surface landing for platforms & moving conveyors (swept prevBottom check)
     if (this.vy >= 0) {
       let bestTop = Infinity;
       let bestPlatform = null;
@@ -225,26 +187,6 @@
         this.vy = 0;
         this.grounded = true;
         this.standingPlatform = bestPlatform;
-      }
-    }
-
-    // 2. Full solid vertical collision for active RED barriers
-    for (const b of activeBarriers) {
-      if (
-        this.x < b.right &&
-        this.x + this.width > b.left &&
-        this.y < b.bottom &&
-        this.y + this.height > b.top
-      ) {
-        if (this.vy >= 0) {
-          this.y = b.top - this.height;
-          this.vy = 0;
-          this.grounded = true;
-          this.standingPlatform = b;
-        } else if (this.vy < 0) {
-          this.y = b.bottom;
-          this.vy = 0;
-        }
       }
     }
   }

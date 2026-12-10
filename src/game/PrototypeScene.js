@@ -65,6 +65,9 @@
       this.player = new FR.Player(design.spawn);
 
       this.completed = false;
+      this._failureTimer = 0;
+      this._failureDuration = 0.58;
+      this._failureReason = '';
       this._snapCamera();
     }
 
@@ -75,6 +78,8 @@
 
     reset() {
       this.completed = false;
+      this._failureTimer = 0;
+      this._failureReason = '';
       this.tutorial.reset();
       this.rheostatA.reset();
       this.rheostatB.reset();
@@ -97,6 +102,14 @@
 
     update(dt, input, audio, renderer, onChamberComplete) {
       if (this.completed) return;
+
+      if (this._failureTimer > 0) {
+        this._failureTimer -= dt;
+        if (this._failureTimer <= 0) {
+          this.reset();
+        }
+        return;
+      }
 
       if (input.wasPressed('KeyR')) {
         this.reset();
@@ -125,13 +138,23 @@
           cp.update(dt, this.player, audio);
         }
 
+        for (const barrier of this.barriers) {
+          if (barrier.intersectsPlayer(this.player)) {
+            this._triggerFailure('LASER BREACH', audio);
+            return;
+          }
+        }
+
         for (const hazard of this.hazards) {
           if (hazard.intersectsPlayer(this.player)) {
-            this.player.reset();
-            this._snapCamera();
-            if (audio) audio.playRelayClick(220);
-            break;
+            this._triggerFailure('THERMAL OVERLOAD', audio);
+            return;
           }
+        }
+
+        if (this.player.y > 760) {
+          this._triggerFailure('CHAMBER FALL', audio);
+          return;
         }
       }
 
@@ -262,6 +285,53 @@
       this.exitGate.render(ctx, glowQuality);
       this.player.render(ctx, glowQuality);
 
+      if (this._failureTimer > 0) {
+        this._drawFailureEffect(ctx);
+      }
+
+      ctx.restore();
+    }
+
+    _triggerFailure(reason, audio) {
+      this._failureTimer = this._failureDuration;
+      this._failureReason = reason;
+      if (audio) audio.playRelayClick(160);
+    }
+
+    _drawFailureEffect(ctx) {
+      const progress = 1 - Math.max(0, this._failureTimer) / this._failureDuration;
+      const px = this.player.x + this.player.width * 0.5;
+      const py = this.player.y + this.player.height * 0.5;
+
+      // Brief crimson flash wash across viewport
+      const flashAlpha = Math.max(0, (1 - progress) * 0.28);
+      ctx.fillStyle = `rgba(255, 65, 60, ${flashAlpha})`;
+      ctx.fillRect(this.cameraX, 0, VIEWPORT_WIDTH, 720);
+
+      // Expanding discharge ring around the scientist
+      const ringRadius = 18 + progress * 72;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 110, 85, ${Math.max(0, 1 - progress)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Fault banner above player
+      const bannerY = Math.max(78, this.player.y - 24);
+      ctx.fillStyle = 'rgba(18, 12, 14, 0.92)';
+      ctx.strokeStyle = '#ff5a4f';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(px - 105, bannerY - 12, 210, 22, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffd5d0';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${this._failureReason} · RESTARTING`, px, bannerY - 1);
       ctx.restore();
     }
 
