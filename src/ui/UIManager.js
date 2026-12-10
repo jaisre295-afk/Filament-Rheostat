@@ -21,7 +21,9 @@
 
       chambersModal: document.getElementById('chambers-modal'),
       chambersGrid: document.getElementById('chambers-grid'),
+      chambersClearedCount: document.getElementById('chambers-cleared-count'),
       chambersTotalStars: document.getElementById('chambers-total-stars'),
+      chambersCurrentTarget: document.getElementById('chambers-current-target'),
       btnCloseChambers: document.getElementById('btn-close-chambers'),
 
       skinsModal: document.getElementById('skins-modal'),
@@ -371,9 +373,22 @@
 
   _renderChambersGrid() {
     const chambers = this._game.levels.getChambers();
+    const clearedCount = chambers.filter((c) => c.completed).length;
+    const currentChamber =
+      chambers.find((c) => c.unlocked && !c.completed) ||
+      chambers.filter((c) => c.unlocked).slice(-1)[0] ||
+      chambers[0];
+
+    if (this._els.chambersClearedCount) {
+      this._els.chambersClearedCount.textContent = `CLEARED: ${clearedCount}/${chambers.length}`;
+    }
     if (this._els.chambersTotalStars) {
       this._els.chambersTotalStars.textContent = `★ ${this._game.levels.getTotalStars()}/${chambers.length * 3}`;
     }
+    if (this._els.chambersCurrentTarget && currentChamber) {
+      this._els.chambersCurrentTarget.textContent = `NEXT: ${currentChamber.code}`;
+    }
+
     this._els.chambersGrid.innerHTML = '';
 
     for (const chamber of chambers) {
@@ -383,15 +398,28 @@
       btn.disabled = !chamber.unlocked;
       btn.setAttribute('role', 'listitem');
 
-      const statusText = chamber.completed
-        ? 'STABILIZED'
-        : chamber.unlocked
-          ? 'READY'
-          : 'LOCKED';
+      const isCurrent = currentChamber && chamber.id === currentChamber.id && !chamber.completed;
+      if (isCurrent) {
+        btn.classList.add('is-current');
+      }
+
+      let badgeHtml = '';
+      if (!chamber.unlocked) {
+        badgeHtml = `<span class="chamber-card__badge">🔒 CH-${String(chamber.id - 1).padStart(2, '0')}</span>`;
+      } else if (isCurrent) {
+        badgeHtml = `<span class="chamber-card__badge chamber-card__badge--current"><span class="status-led status-led--amber"></span> CURRENT</span>`;
+      } else if (chamber.completed) {
+        badgeHtml = `<span class="chamber-card__badge chamber-card__badge--done">✓ CLEARED</span>`;
+      } else {
+        badgeHtml = `<span class="chamber-card__badge">READY</span>`;
+      }
 
       const starsHtml = [1, 2, 3]
         .map((n) => `<span class="${n <= chamber.stars ? '' : 'is-dim'}">★</span>`)
         .join('');
+
+      const timeText =
+        chamber.bestTime !== null ? `${chamber.bestTime.toFixed(1)}s` : `PAR ${chamber.parTime}s`;
 
       btn.innerHTML = `
         <div class="chamber-card__top mono" style="color: ${chamber.environment ? chamber.environment.accentHex : 'var(--brass-bright)'}">
@@ -399,8 +427,12 @@
           <span>${chamber.voltageTarget}</span>
         </div>
         <div class="chamber-card__title">${chamber.title}</div>
+        <div class="chamber-card__meta mono">${chamber.sector}</div>
         <div class="chamber-card__stars" aria-label="${chamber.stars} of 3 stars">${starsHtml}</div>
-        <div class="chamber-card__meta mono">${chamber.sector} · ${statusText}</div>
+        <div class="chamber-card__footer mono">
+          ${badgeHtml}
+          <span class="chamber-card__time">${timeText}</span>
+        </div>
       `;
       if (chamber.environment) {
         btn.style.borderTop = `2px solid ${chamber.environment.accentHex}`;
@@ -410,7 +442,10 @@
         btn.addEventListener('click', () => {
           this._game.audio.unlock();
           this._game.audio.playRelayClick(760);
-          this._launchChamber(chamber.id);
+          btn.classList.add('is-launching');
+          setTimeout(() => {
+            this._launchChamber(chamber.id);
+          }, 120);
         });
       }
 

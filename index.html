@@ -101,7 +101,7 @@
 
     <!-- 10-Level Chamber Select Overlay -->
     <section id="chambers-modal" class="overlay overlay--modal" aria-label="Chamber Select" hidden>
-      <div class="lab-panel modal-card modal-card--wide">
+      <div class="lab-panel modal-card modal-card--gallery">
         <div class="rivet rivet--tl"></div>
         <div class="rivet rivet--tr"></div>
         <div class="rivet rivet--bl"></div>
@@ -109,8 +109,13 @@
 
         <header class="modal-header">
           <div>
-            <div class="mono modal-kicker">FACILITY SCHEMATIC // 10 PLAYABLE CHAMBERS</div>
-            <h2 class="modal-title">TEST CHAMBERS <span id="chambers-total-stars" class="mono accent-amber">★ 0/30</span></h2>
+            <div class="mono modal-kicker">FACILITY SCHEMATIC // 10 TEST CHAMBERS</div>
+            <h2 class="modal-title">TEST CHAMBERS</h2>
+          </div>
+          <div class="chambers-summary mono">
+            <span id="chambers-cleared-count" class="chambers-summary__pill">CLEARED: 0/10</span>
+            <span id="chambers-total-stars" class="chambers-summary__pill accent-amber">★ 0/30</span>
+            <span id="chambers-current-target" class="chambers-summary__pill chambers-summary__pill--current">NEXT: CH-01</span>
           </div>
           <button id="btn-close-chambers" class="icon-btn mono" type="button" aria-label="Close Chambers">
             ESC · CLOSE
