@@ -69,6 +69,10 @@
     }
 
     _handleBlur() {
+      this.resetState();
+    }
+
+    resetState() {
       this._down.clear();
       this._pressed.clear();
       this.isPointerDown = false;

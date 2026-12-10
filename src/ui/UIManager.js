@@ -420,6 +420,7 @@
 
   _dismissTransitionCurtain() {
     this._clearTransitionTimers();
+    this._game.setPaused(false);
     if (!this._els.transitionCurtain || this._els.transitionCurtain.hidden) return;
     this._els.transitionCurtain.classList.remove('is-visible');
     const t = setTimeout(() => {
@@ -433,6 +434,9 @@
     if (!previewChamber || !previewChamber.unlocked) return;
 
     this._clearTransitionTimers();
+    this._hideMissionBriefing();
+    this._els.hudTutorial.hidden = true;
+    this._game.setPaused(true);
 
     // Populate and fade in the smooth chamber entry curtain
     if (this._els.transitionCurtain && previewChamber.environment) {

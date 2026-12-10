@@ -80,6 +80,18 @@
       this._snapCamera();
     }
 
+    destroy() {
+      this._onCheckpointSave = null;
+      this.platforms = [];
+      this.conveyors = [];
+      this.barriers = [];
+      this.hazards = [];
+      this.checkpoints = [];
+      this.rheostats = [];
+      this.player = null;
+      this.exitGate = null;
+    }
+
     _snapCamera() {
       const target = this.player.x + this.player.width * 0.5 - VIEWPORT_WIDTH * 0.42;
       this.cameraX = Math.max(0, Math.min(this.worldWidth - VIEWPORT_WIDTH, target));

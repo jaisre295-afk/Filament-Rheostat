@@ -17,7 +17,7 @@
 
       this.zones =
         Array.isArray(zones) && zones.length > 0
-          ? zones
+          ? zones.map((z) => ({ ...z }))
           : [{ start: 0, end: 1, multiplier: 1.0, label: '1.0×' }];
 
       this.motion = motion

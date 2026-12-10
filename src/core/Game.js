@@ -21,9 +21,10 @@
       this.skins = new FR.SkinManager(this.levels);
       this.renderer = new FR.CanvasRenderer(canvas, this.settings);
 
-    this.state = GAME_STATE.LOADING;
-    this.scene = null;
-    this._rafId = null;
+      this.state = GAME_STATE.LOADING;
+      this.scene = null;
+      this._paused = false;
+      this._rafId = null;
     this._lastTime = 0;
     this._accumulator = 0;
     this._elapsed = 0;
@@ -55,26 +56,43 @@
     this.state = GAME_STATE.MENU;
   }
 
-  startChamber(chamberId = 1) {
-    this.audio.unlock();
-    this.audio.setMusicTierForChamber(chamberId);
-    const chamber = this.levels.loadChamber(chamberId);
-    if (!chamber) return null;
+    setPaused(paused) {
+      this._paused = !!paused;
+    }
 
-    const savedCp = this.levels.getSavedCheckpoint(chamberId);
-    this.scene = new FR.PrototypeScene(
-      chamberId,
-      this.skins.getEquippedSkin(),
-      savedCp,
-      (cpIndex) => this.levels.setSavedCheckpoint(chamberId, cpIndex)
-    );
-    this.state = GAME_STATE.PLAYING;
-    return chamber;
-  }
+    startChamber(chamberId = 1) {
+      this.audio.unlock();
+      this.audio.setMusicTierForChamber(chamberId);
+      const chamber = this.levels.loadChamber(chamberId);
+      if (!chamber) return null;
+
+      if (this.scene && typeof this.scene.destroy === 'function') {
+        this.scene.destroy();
+      }
+      this.scene = null;
+      this._accumulator = 0;
+      this.input.resetState();
+      this.renderer.setCursor('default');
+
+      const savedCp = this.levels.getSavedCheckpoint(chamberId);
+      this.scene = new FR.PrototypeScene(
+        chamberId,
+        this.skins.getEquippedSkin(),
+        savedCp,
+        (cpIndex) => this.levels.setSavedCheckpoint(chamberId, cpIndex)
+      );
+      this.state = GAME_STATE.PLAYING;
+      return chamber;
+    }
 
     returnToMenu() {
+      if (this.scene && typeof this.scene.destroy === 'function') {
+        this.scene.destroy();
+      }
       this.levels.unloadChamber();
       this.scene = null;
+      this._paused = false;
+      this.input.resetState();
       this.audio.setMusicTierForChamber(1);
       this.renderer.setCursor('default');
       this.state = GAME_STATE.MENU;
@@ -113,7 +131,7 @@
 
     _fixedUpdate(dt) {
       this.renderer.update(dt);
-      if (this.state === GAME_STATE.PLAYING && this.scene) {
+      if (this.state === GAME_STATE.PLAYING && this.scene && !this._paused) {
         this.scene.update(dt, this.input, this.audio, this.renderer, (performance) => {
           const active = this.levels.getActiveChamber();
           if (active) {
