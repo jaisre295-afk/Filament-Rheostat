@@ -253,13 +253,19 @@
       callbacks.onBurst(player.x + player.w / 2, player.y + player.h, COLORS.AMBER_BRIGHT, 7, 110);
     }
 
-    // Variable jump height cut
-    if (!input.isJumpHeld() && player.vy < -140) {
-      player.vy *= Math.pow(PHYSICS.JUMP_CUT_MULTIPLIER, dt * 12);
+    // Variable jump height cut when releasing jump early
+    if (!input.isJumpHeld() && player.vy < -120) {
+      player.vy *= Math.pow(PHYSICS.JUMP_CUT_MULTIPLIER, dt * 11);
     }
 
-    // Gravity
-    player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * dt);
+    // Dynamic gravity: lighter near apex for air control, snappier while falling
+    let gravMult = 1;
+    if (!player.onGround && Math.abs(player.vy) < (PHYSICS.APEX_HANG_THRESHOLD || 85)) {
+      gravMult = PHYSICS.APEX_GRAVITY_MULT || 0.78;
+    } else if (player.vy > 0) {
+      gravMult = PHYSICS.FALL_GRAVITY_MULT || 1.38;
+    }
+    player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * gravMult * dt);
 
     // Build active solid colliders (platforms + conveyors + energized filament bridges)
     const solids = [...chamber.platforms];
@@ -275,12 +281,15 @@
     // Apply conveyor surface carry before player collision check
     const beltCarry = player.groundedOnBelt ? player.currentBeltSpeed || 0 : 0;
 
-    // X axis move & resolve
-    player.x += (player.vx + beltCarry) * dt;
+    // X axis move & resolve (ignore tiny corner grazes so jumps never snag)
+    const totalVx = player.vx + beltCarry;
+    player.x += totalVx * dt;
     for (const s of solids) {
       if (aabbOverlap(player, s)) {
-        if (player.vx + beltCarry > 0) player.x = s.x - player.w;
-        else if (player.vx + beltCarry < 0) player.x = s.x + s.w;
+        const overlapY = Math.min(player.y + player.h, s.y + s.h) - Math.max(player.y, s.y);
+        if (overlapY <= 2) continue;
+        if (totalVx > 0) player.x = s.x - player.w - 0.01;
+        else if (totalVx < 0) player.x = s.x + s.w + 0.01;
         player.vx = 0;
       }
     }
@@ -293,9 +302,9 @@
     player.y += player.vy * dt;
     for (const s of solids) {
       if (aabbOverlap(player, s)) {
-        if (player.vy > 0) {
+        if (player.vy >= 0) {
           player.y = s.y - player.h;
-          if (!wasOnGround && player.vy > 220) {
+          if (!wasOnGround && player.vy > 200) {
             player.scaleX = 1.22;
             player.scaleY = 0.8;
           }
