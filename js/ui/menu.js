@@ -23,6 +23,14 @@
 
     init(engine) {
       this.engine = engine;
+      this.menuEl = document.getElementById("mainMenu");
+      this.chamberDrawer = document.getElementById("chamberDrawer");
+      this.controlsDrawer = document.getElementById("controlsDrawer");
+      this.chamberGrid = document.getElementById("chamberGrid");
+      this.progressPill = document.getElementById("chamberProgressPill");
+      this.playSub = document.getElementById("btnPlaySub");
+      this.audioIcon = document.getElementById("audioIcon");
+      this.overrideToggle = document.getElementById("overrideUnlockToggle");
       const { audio } = window.FilamentApp;
 
       document.getElementById("btnPlay").addEventListener("click", () => {

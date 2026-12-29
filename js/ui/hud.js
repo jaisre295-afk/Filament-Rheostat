@@ -23,6 +23,21 @@
     }
 
     init(engine) {
+      this.hudEl = document.getElementById("hudOverlay");
+      this.pauseModal = document.getElementById("pauseModal");
+      this.completeModal = document.getElementById("completeModal");
+
+      this.chamberCode = document.getElementById("hudChamberCode");
+      this.chamberName = document.getElementById("hudChamberName");
+      this.voltageText = document.getElementById("hudVoltage");
+      this.rheostatFill = document.getElementById("hudRheostatFill");
+      this.resistanceText = document.getElementById("hudResistance");
+      this.beltSpeedText = document.getElementById("hudBeltSpeed");
+      this.relaysText = document.getElementById("hudRelays");
+      this.cellsText = document.getElementById("hudCells");
+      this.timerText = document.getElementById("hudTimer");
+      this.hintText = document.getElementById("hudHint");
+
       const { audio } = window.FilamentApp;
 
       document.getElementById("btnHudReset").addEventListener("click", () => {
