@@ -1,0 +1,42 @@
+:root {
+  /* Laboratory Material Palette */
+  --bg-obsidian: #07080a;
+  --bg-gunmetal: #0e1015;
+  --bg-bakelite: #181311;
+  --bg-panel: rgba(16, 14, 13, 0.88);
+  --bg-panel-solid: #141110;
+
+  /* Brass & Copper Hardware */
+  --brass-dark: #4f3a1e;
+  --brass-mid: #9c7238;
+  --brass-light: #d9a95e;
+  --brass-bright: #f4d38d;
+  --copper: #b8663b;
+
+  /* Incandescent Filament Glow */
+  --amber-dim: #73390e;
+  --amber: #f08d2e;
+  --amber-bright: #ffbe5c;
+  --tungsten-core: #fff6de;
+
+  /* Oscilloscope & Capacitor Accents */
+  --cyan-dim: #1b4f52;
+  --cyan: #4de0d6;
+  --cyan-bright: #9df7f0;
+  --crimson: #e05348;
+
+  /* Typography */
+  --text-primary: #f5ecdc;
+  --text-secondary: #b9a78e;
+  --text-muted: #7d6f5c;
+  --font-display: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+
+  /* Elevation & Glows */
+  --shadow-deep: 0 28px 80px rgba(0, 0, 0, 0.78);
+  --glow-amber: 0 0 24px rgba(240, 141, 46, 0.35);
+  --glow-cyan: 0 0 20px rgba(77, 224, 214, 0.3);
+
+  /* Responsive Frame Radii */
+  --frame-radius: clamp(8px, 1.4vw, 18px);
+}

@@ -1,0 +1,410 @@
+(function () {
+  window.FilamentApp = window.FilamentApp || {};
+
+  /**
+   * Architecture for 10 Playable Vacuum-Tube Laboratory Chambers.
+   * Logical coordinate space: 1280 x 720 (16:9).
+   *
+   * Chamber schema:
+   * - id (1..10), code, name, tag, difficulty (1..5), hint
+   * - spawn: { x, y }
+   * - startVoltage: initial rheostat setting (0..100)
+   * - exit: { x, y } (bottom-center of valve)
+   * - platforms: [{ x, y, w, h }]
+   * - bridges: [{ x, y, w, h, minVoltage }]
+   * - coils: [{ x, y, w, h, basePower }]
+   * - coolGates: [{ x, y, w, h, maxVoltage }]
+   * - hazards: [{ x, y, w, h, period, offset, duty, alwaysOn }]
+   * - relays: [{ x, y, minVoltage }]
+   * - cells: [{ x, y }]
+   */
+
+  const ROOM_SHELL = [
+    { x: 0, y: 0, w: 1280, h: 24 },
+    { x: 0, y: 0, w: 24, h: 720 },
+    { x: 1256, y: 0, w: 24, h: 720 },
+  ];
+
+  const CHAMBERS = [
+    {
+      id: 1,
+      code: "CHAMBER 01",
+      name: "Cold Cathode",
+      tag: "Movement & Jump",
+      difficulty: 1,
+      startVoltage: 60,
+      hint: "A / D to stride across brass rails · SPACE to jump · Reach the glowing Exit Valve.",
+      spawn: { x: 110, y: 560 },
+      exit: { x: 1140, y: 420 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 636, w: 320, h: 84 },
+        { x: 400, y: 575, w: 190, h: 28 },
+        { x: 645, y: 505, w: 190, h: 28 },
+        { x: 890, y: 420, w: 366, h: 300 },
+      ],
+      bridges: [],
+      coils: [],
+      coolGates: [],
+      hazards: [],
+      relays: [],
+      cells: [
+        { x: 495, y: 530 },
+        { x: 740, y: 455 },
+        { x: 1020, y: 370 },
+      ],
+    },
+
+    {
+      id: 2,
+      code: "CHAMBER 02",
+      name: "Incandescent Span",
+      tag: "Filament Bridges",
+      difficulty: 1,
+      startVoltage: 40,
+      hint: "Hold E (or press 3) to raise voltage and solidify Filament Bridges.",
+      spawn: { x: 100, y: 550 },
+      exit: { x: 1135, y: 370 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 630, w: 250, h: 90 },
+        { x: 490, y: 555, w: 180, h: 28 },
+        { x: 890, y: 465, w: 110, h: 28 },
+        { x: 1045, y: 370, w: 211, h: 350 },
+      ],
+      bridges: [
+        { x: 290, y: 590, w: 185, h: 18, minVoltage: 55 },
+        { x: 690, y: 510, w: 185, h: 18, minVoltage: 75 },
+      ],
+      coils: [],
+      coolGates: [],
+      hazards: [],
+      relays: [],
+      cells: [
+        { x: 382, y: 540 },
+        { x: 580, y: 505 },
+        { x: 782, y: 455 },
+      ],
+    },
+
+    {
+      id: 3,
+      code: "CHAMBER 03",
+      name: "Surge Coil Bench",
+      tag: "Voltage Launch",
+      difficulty: 2,
+      startVoltage: 60,
+      hint: "Higher voltage increases Surge Coil launch height. Try 100% (press 3 or hold Shift).",
+      spawn: { x: 105, y: 560 },
+      exit: { x: 1130, y: 240 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 636, w: 360, h: 84 },
+        { x: 384, y: 440, w: 290, h: 280 },
+        { x: 674, y: 600, w: 210, h: 120 },
+        { x: 960, y: 240, w: 296, h: 480 },
+      ],
+      bridges: [],
+      coils: [
+        { x: 295, y: 616, w: 56, h: 20, basePower: 0.95 },
+        { x: 755, y: 580, w: 60, h: 20, basePower: 1.08 },
+      ],
+      coolGates: [],
+      hazards: [],
+      relays: [],
+      cells: [
+        { x: 325, y: 420 },
+        { x: 530, y: 390 },
+        { x: 785, y: 235 },
+      ],
+    },
+
+    {
+      id: 4,
+      code: "CHAMBER 04",
+      name: "Cool Envelope",
+      tag: "Cool Gates",
+      difficulty: 2,
+      startVoltage: 80,
+      hint: "Blue Cool Gates spark above their voltage limit. Hold Q (or press 1) to cool down.",
+      spawn: { x: 95, y: 550 },
+      exit: { x: 1135, y: 550 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 620, w: 1232, h: 100 },
+        { x: 370, y: 24, w: 46, h: 480 },
+        { x: 790, y: 24, w: 46, h: 480 },
+        { x: 560, y: 535, w: 110, h: 20 },
+      ],
+      bridges: [
+        { x: 430, y: 510, w: 110, h: 16, minVoltage: 70 },
+      ],
+      coils: [],
+      coolGates: [
+        { x: 380, y: 504, w: 26, h: 116, maxVoltage: 45 },
+        { x: 800, y: 504, w: 26, h: 116, maxVoltage: 35 },
+      ],
+      hazards: [],
+      relays: [],
+      cells: [
+        { x: 485, y: 455 },
+        { x: 615, y: 485 },
+        { x: 960, y: 560 },
+      ],
+    },
+
+    {
+      id: 5,
+      code: "CHAMBER 05",
+      name: "Relay Interlock",
+      tag: "Relay Nodes",
+      difficulty: 2,
+      startVoltage: 60,
+      hint: "Touch each Relay Node while carrying at least its required voltage to unlock the Exit Valve.",
+      spawn: { x: 105, y: 550 },
+      exit: { x: 1135, y: 550 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 620, w: 1232, h: 100 },
+        { x: 210, y: 495, w: 180, h: 24 },
+        { x: 530, y: 400, w: 220, h: 24 },
+        { x: 890, y: 495, w: 180, h: 24 },
+      ],
+      bridges: [],
+      coils: [
+        { x: 430, y: 600, w: 54, h: 20, basePower: 0.9 },
+      ],
+      coolGates: [],
+      hazards: [],
+      relays: [
+        { x: 300, y: 473, minVoltage: 50 },
+        { x: 640, y: 378, minVoltage: 85 },
+      ],
+      cells: [
+        { x: 150, y: 440 },
+        { x: 640, y: 320 },
+        { x: 980, y: 440 },
+      ],
+    },
+
+    {
+      id: 6,
+      code: "CHAMBER 06",
+      name: "Jacob's Arcway",
+      tag: "Arc Timing",
+      difficulty: 3,
+      startVoltage: 60,
+      hint: "Time your crossings between pulsing crimson Arc Hazards.",
+      spawn: { x: 95, y: 540 },
+      exit: { x: 1135, y: 360 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 620, w: 260, h: 100 },
+        { x: 340, y: 575, w: 200, h: 26 },
+        { x: 605, y: 505, w: 200, h: 26 },
+        { x: 870, y: 430, w: 140, h: 26 },
+        { x: 1030, y: 360, w: 226, h: 360 },
+      ],
+      bridges: [],
+      coils: [],
+      coolGates: [],
+      hazards: [
+        { x: 425, y: 400, w: 24, h: 175, period: 2.2, offset: 0, duty: 0.48 },
+        { x: 690, y: 330, w: 24, h: 175, period: 2.2, offset: 1.0, duty: 0.48 },
+        { x: 925, y: 260, w: 24, h: 170, period: 2.0, offset: 0.5, duty: 0.45 },
+      ],
+      relays: [
+        { x: 505, y: 553, minVoltage: 60 },
+      ],
+      cells: [
+        { x: 380, y: 520 },
+        { x: 650, y: 450 },
+        { x: 980, y: 375 },
+      ],
+    },
+
+    {
+      id: 7,
+      code: "CHAMBER 07",
+      name: "Thermal Oscillations",
+      tag: "Hot / Cool Switch",
+      difficulty: 3,
+      startVoltage: 30,
+      hint: "Alternate quickly between High Voltage (bridges) and Low Voltage (cool gates).",
+      spawn: { x: 95, y: 540 },
+      exit: { x: 1135, y: 540 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 620, w: 180, h: 100 },
+        { x: 410, y: 560, w: 120, h: 160 },
+        { x: 750, y: 560, w: 120, h: 160 },
+        { x: 1060, y: 620, w: 196, h: 100 },
+        { x: 445, y: 24, w: 50, h: 420 },
+        { x: 785, y: 24, w: 50, h: 420 },
+      ],
+      bridges: [
+        { x: 215, y: 590, w: 185, h: 18, minVoltage: 70 },
+        { x: 545, y: 560, w: 195, h: 18, minVoltage: 75 },
+        { x: 880, y: 590, w: 170, h: 18, minVoltage: 80 },
+      ],
+      coolGates: [
+        { x: 458, y: 444, w: 24, h: 116, maxVoltage: 40 },
+        { x: 798, y: 444, w: 24, h: 116, maxVoltage: 35 },
+      ],
+      coils: [],
+      hazards: [],
+      relays: [],
+      cells: [
+        { x: 305, y: 540 },
+        { x: 640, y: 510 },
+        { x: 965, y: 535 },
+      ],
+    },
+
+    {
+      id: 8,
+      code: "CHAMBER 08",
+      name: "Vertical Pentode",
+      tag: "Coil Ascent",
+      difficulty: 4,
+      startVoltage: 75,
+      hint: "Chain Surge Coils and Filament Bridges up the pentode shaft.",
+      spawn: { x: 110, y: 575 },
+      exit: { x: 1125, y: 175 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 650, w: 1232, h: 70 },
+        { x: 300, y: 500, w: 170, h: 24 },
+        { x: 600, y: 390, w: 160, h: 24 },
+        { x: 230, y: 270, w: 170, h: 24 },
+        { x: 950, y: 175, w: 306, h: 28 },
+      ],
+      bridges: [
+        { x: 490, y: 240, w: 210, h: 18, minVoltage: 85 },
+        { x: 740, y: 205, w: 190, h: 18, minVoltage: 90 },
+      ],
+      coils: [
+        { x: 195, y: 630, w: 54, h: 20, basePower: 0.92 },
+        { x: 495, y: 630, w: 54, h: 20, basePower: 1.02 },
+        { x: 325, y: 480, w: 54, h: 20, basePower: 0.96 },
+      ],
+      coolGates: [],
+      hazards: [
+        { x: 670, y: 258, w: 22, h: 132, period: 2.3, offset: 0.2, duty: 0.45 },
+      ],
+      relays: [
+        { x: 315, y: 248, minVoltage: 80 },
+      ],
+      cells: [
+        { x: 385, y: 455 },
+        { x: 680, y: 340 },
+        { x: 835, y: 155 },
+      ],
+    },
+
+    {
+      id: 9,
+      code: "CHAMBER 09",
+      name: "Feedback Busbar",
+      tag: "Dual Relays",
+      difficulty: 4,
+      startVoltage: 60,
+      hint: "Both upper relays require different voltage tactics. Stay agile on the dial.",
+      spawn: { x: 640, y: 560 },
+      exit: { x: 640, y: 190 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 636, w: 1232, h: 84 },
+        { x: 120, y: 480, w: 190, h: 24 },
+        { x: 970, y: 480, w: 190, h: 24 },
+        { x: 140, y: 290, w: 210, h: 24 },
+        { x: 930, y: 290, w: 210, h: 24 },
+        { x: 520, y: 190, w: 240, h: 26 },
+      ],
+      bridges: [
+        { x: 360, y: 240, w: 150, h: 18, minVoltage: 85 },
+        { x: 770, y: 240, w: 150, h: 18, minVoltage: 85 },
+      ],
+      coils: [
+        { x: 210, y: 616, w: 54, h: 20, basePower: 0.92 },
+        { x: 1016, y: 616, w: 54, h: 20, basePower: 0.92 },
+        { x: 190, y: 460, w: 54, h: 20, basePower: 0.92 },
+        { x: 1036, y: 460, w: 54, h: 20, basePower: 0.92 },
+      ],
+      coolGates: [
+        { x: 420, y: 520, w: 24, h: 116, maxVoltage: 40 },
+        { x: 836, y: 520, w: 24, h: 116, maxVoltage: 40 },
+      ],
+      hazards: [],
+      relays: [
+        { x: 245, y: 268, minVoltage: 90 },
+        { x: 1035, y: 268, minVoltage: 90 },
+      ],
+      cells: [
+        { x: 120, y: 430 },
+        { x: 1160, y: 430 },
+        { x: 640, y: 310 },
+      ],
+    },
+
+    {
+      id: 10,
+      code: "CHAMBER 10",
+      name: "Crown Triode",
+      tag: "Final Calibration",
+      difficulty: 5,
+      startVoltage: 40,
+      hint: "Full laboratory test: Bridges, Coils, Cool Gates, Arcs, and Relays converge here.",
+      spawn: { x: 95, y: 560 },
+      exit: { x: 1140, y: 210 },
+      platforms: [
+        ...ROOM_SHELL,
+        { x: 24, y: 636, w: 220, h: 84 },
+        { x: 420, y: 550, w: 150, h: 170 },
+        { x: 760, y: 460, w: 150, h: 260 },
+        { x: 440, y: 24, w: 46, h: 410 },
+        { x: 1010, y: 210, w: 246, h: 510 },
+      ],
+      bridges: [
+        { x: 255, y: 590, w: 155, h: 18, minVoltage: 70 },
+        { x: 585, y: 510, w: 165, h: 18, minVoltage: 85 },
+      ],
+      coils: [
+        { x: 810, y: 440, w: 56, h: 20, basePower: 1.05 },
+      ],
+      coolGates: [
+        { x: 451, y: 434, w: 24, h: 116, maxVoltage: 38 },
+      ],
+      hazards: [
+        { x: 660, y: 310, w: 22, h: 180, period: 2.1, offset: 0.3, duty: 0.44 },
+        { x: 940, y: 120, w: 22, h: 180, period: 2.0, offset: 0.9, duty: 0.42 },
+      ],
+      relays: [
+        { x: 530, y: 528, minVoltage: 35 },
+        { x: 880, y: 438, minVoltage: 95 },
+      ],
+      cells: [
+        { x: 332, y: 530 },
+        { x: 665, y: 455 },
+        { x: 950, y: 260 },
+      ],
+    },
+  ];
+
+  function cloneChamber(id) {
+    const template = CHAMBERS.find((c) => c.id === id) || CHAMBERS[0];
+    return {
+      ...template,
+      platforms: template.platforms.map((p) => ({ ...p })),
+      bridges: template.bridges.map((b) => ({ ...b })),
+      coils: template.coils.map((c) => ({ ...c, bounceAnim: 0 })),
+      coolGates: template.coolGates.map((g) => ({ ...g })),
+      hazards: template.hazards.map((h) => ({ ...h })),
+      relays: template.relays.map((r) => ({ ...r, activated: false })),
+      cells: template.cells.map((c) => ({ ...c, collected: false })),
+    };
+  }
+
+  window.FilamentApp.CHAMBERS = CHAMBERS;
+  window.FilamentApp.cloneChamber = cloneChamber;
+})();

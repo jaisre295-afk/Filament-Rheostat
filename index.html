@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Filament Rheostat — Vacuum-Tube Laboratory Platformer</title>
+  <meta name="description" content="A 2D precision platformer set inside a warm incandescent vacuum-tube laboratory with 10 playable chambers.">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles/menu.css">
+</head>
+<body>
+  <div class="lab-backdrop" aria-hidden="true"></div>
+
+  <main class="stage-shell" id="stageShell">
+    <!-- Responsive 16:9 Laboratory Viewport -->
+    <div class="viewport-frame" id="viewportFrame">
+      <!-- Subtle brass corner rivets -->
+      <span class="rivet rivet-tl" aria-hidden="true"></span>
+      <span class="rivet rivet-tr" aria-hidden="true"></span>
+      <span class="rivet rivet-bl" aria-hidden="true"></span>
+      <span class="rivet rivet-br" aria-hidden="true"></span>
+
+      <!-- Primary Game Canvas (1280x720 logical, DPR scaled) -->
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Filament Rheostat game canvas"></canvas>
+
+      <!-- Subtle glass & scanline atmosphere overlay -->
+      <div class="glass-overlay" aria-hidden="true"></div>
+
+      <!-- Loading Screen Overlay (Vacuum-Tube Warm-Up) -->
+      <section class="overlay overlay-loading is-active" id="loadingScreen" aria-live="polite">
+        <div class="loading-card">
+          <div class="tube-bank" aria-hidden="true">
+            <div class="mini-tube" data-tube="0"><span class="tube-filament"></span></div>
+            <div class="mini-tube" data-tube="1"><span class="tube-filament"></span></div>
+            <div class="mini-tube mini-tube-tall" data-tube="2"><span class="tube-filament"></span></div>
+            <div class="mini-tube" data-tube="3"><span class="tube-filament"></span></div>
+            <div class="mini-tube" data-tube="4"><span class="tube-filament"></span></div>
+          </div>
+
+          <p class="eyebrow-tag">INSTRUMENT MODEL FR-10 // BENCH INITIALIZATION</p>
+          <h1 class="loading-title">FILAMENT <span>RHEOSTAT</span></h1>
+
+          <div class="analog-meter" aria-hidden="true">
+            <div class="meter-scale">
+              <span>0V</span><span>60V</span><span>120V</span><span>180V</span><span>240V</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="loadingBar"></div>
+              <div class="meter-needle" id="loadingNeedle"></div>
+            </div>
+          </div>
+
+          <div class="loading-meta">
+            <span id="loadingStatus">EVACUATING GLASS ENVELOPE</span>
+            <span id="loadingPercent">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Premium Vacuum-Tube Laboratory Main Menu -->
+      <section class="overlay overlay-menu" id="mainMenu" aria-label="Main Menu">
+        <div class="menu-layout">
+          <header class="menu-brand">
+            <div class="plate-badge">
+              <span class="status-dot"></span>
+              <span>LAB BUS 240V // 10 CHAMBERS READY</span>
+            </div>
+            <h1 class="game-title">
+              <span class="title-filament">FILAMENT</span>
+              <span class="title-rheostat">RHEOSTAT</span>
+            </h1>
+            <p class="game-subtitle">
+              Modulate incandescent current across ten vacuum-tube test chambers. Balance voltage, energize brass coils, and open the exhaust valve.
+            </p>
+          </header>
+
+          <nav class="menu-actions" aria-label="Primary actions">
+            <button class="btn-brass btn-primary" id="btnPlay" type="button">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">ENERGIZE BENCH</span>
+              <span class="btn-sub" id="btnPlaySub">ENTER CHAMBER 01</span>
+            </button>
+
+            <div class="menu-secondary-row">
+              <button class="btn-brass btn-secondary" id="btnChambers" type="button">
+                <span>CHAMBER SELECT</span>
+                <span class="pill-count" id="chamberProgressPill">0 / 10</span>
+              </button>
+              <button class="btn-brass btn-secondary" id="btnControls" type="button">
+                <span>SCHEMATICS</span>
+              </button>
+              <button class="btn-brass btn-icon" id="btnAudio" type="button" title="Toggle Audio" aria-label="Toggle Audio">
+                <span id="audioIcon">SFX ON</span>
+              </button>
+            </div>
+          </nav>
+
+          <footer class="menu-footer">
+            <span>A / D or ARROWS: MOVE</span>
+            <span>SPACE / W: JUMP</span>
+            <span>Q / E or SHIFT: RHEOSTAT DIAL</span>
+            <span>R: RESET CHAMBER</span>
+          </footer>
+        </div>
+
+        <!-- Chamber Selector Modal (10 Playable Chambers) -->
+        <div class="lab-drawer" id="chamberDrawer" hidden>
+          <div class="drawer-header">
+            <div>
+              <p class="eyebrow-tag">VACUUM-TUBE ARCHIVE</p>
+              <h2>CHAMBER MATRIX (01 – 10)</h2>
+            </div>
+            <div class="drawer-controls">
+              <label class="override-toggle">
+                <input type="checkbox" id="overrideUnlockToggle" checked>
+                <span>LAB OVERRIDE</span>
+              </label>
+              <button class="btn-brass btn-small" id="btnCloseChambers" type="button">BACK</button>
+            </div>
+          </div>
+          <div class="chamber-grid" id="chamberGrid"></div>
+        </div>
+
+        <!-- Schematics / Controls Modal -->
+        <div class="lab-drawer" id="controlsDrawer" hidden>
+          <div class="drawer-header">
+            <div>
+              <p class="eyebrow-tag">OPERATOR MANUAL</p>
+              <h2>LAB SCHEMATICS &amp; CONTROLS</h2>
+            </div>
+            <button class="btn-brass btn-small" id="btnCloseControls" type="button">BACK</button>
+          </div>
+          <div class="schematics-grid">
+            <div class="schematic-card">
+              <h3>MOVEMENT &amp; JUMP</h3>
+              <ul>
+                <li><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> — Stride across copper rails</li>
+                <li><kbd>W</kbd> <kbd>&uarr;</kbd> <kbd>SPACE</kbd> — Arc Jump (hold for higher arc)</li>
+                <li><kbd>R</kbd> — Re-evacuate current chamber</li>
+                <li><kbd>ESC</kbd> or <kbd>P</kbd> — Pause &amp; bench menu</li>
+              </ul>
+            </div>
+            <div class="schematic-card">
+              <h3>RHEOSTAT CURRENT</h3>
+              <ul>
+                <li><kbd>Q</kbd> / <kbd>E</kbd> — Lower / Raise filament voltage</li>
+                <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — Snap to 25% / 60% / 100%</li>
+                <li><kbd>SHIFT</kbd> — Hold for Overdrive burst</li>
+                <li><kbd>WHEEL</kbd> — Fine analog dial adjustment</li>
+              </ul>
+            </div>
+            <div class="schematic-card schematic-wide">
+              <h3>CHAMBER ELEMENTS</h3>
+              <div class="element-legend">
+                <div><span class="swatch swatch-bridge"></span><strong>Filament Bridge</strong> Solidifies when current meets threshold.</div>
+                <div><span class="swatch swatch-coil"></span><strong>Surge Coil</strong> Launches higher at higher voltage.</div>
+                <div><span class="swatch swatch-node"></span><strong>Relay Node</strong> Energize at required current to unlock exit.</div>
+                <div><span class="swatch swatch-cell"></span><strong>Capacitor Cell</strong> Optional brass cell to collect in each chamber.</div>
+                <div><span class="swatch swatch-arc"></span><strong>Arc Hazard</strong> High-voltage discharge — time your crossing.</div>
+                <div><span class="swatch swatch-gate"></span><strong>Cool Gate</strong> Pass safely with low current (&le;45%).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- In-Game Diegetic HUD -->
+      <section class="overlay overlay-hud" id="hudOverlay" aria-label="Game HUD">
+        <div class="hud-top">
+          <div class="hud-plate hud-chamber">
+            <span class="hud-kicker" id="hudChamberCode">CHAMBER 01</span>
+            <strong id="hudChamberName">Cold Cathode</strong>
+          </div>
+
+          <div class="hud-plate hud-rheostat">
+            <div class="rheostat-readout">
+              <span class="hud-kicker">RHEOSTAT</span>
+              <strong id="hudVoltage">60% · 144V</strong>
+            </div>
+            <div class="rheostat-bar" aria-label="Current slider">
+              <div class="rheostat-fill" id="hudRheostatFill"></div>
+              <span class="rheostat-tick" style="left:25%"></span>
+              <span class="rheostat-tick" style="left:60%"></span>
+              <span class="rheostat-tick" style="left:100%"></span>
+            </div>
+          </div>
+
+          <div class="hud-plate hud-metrics">
+            <div class="metric-item">
+              <span class="hud-kicker">RELAYS</span>
+              <strong id="hudRelays">0/0</strong>
+            </div>
+            <div class="metric-item">
+              <span class="hud-kicker">CELLS</span>
+              <strong id="hudCells">0/3</strong>
+            </div>
+            <div class="metric-item">
+              <span class="hud-kicker">TIME</span>
+              <strong id="hudTimer">00:00</strong>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button class="btn-brass btn-hud" id="btnHudReset" type="button" title="Reset Chamber (R)">RST</button>
+            <button class="btn-brass btn-hud" id="btnHudPause" type="button" title="Pause (Esc)">MENU</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-note" id="hudHint"></div>
+        </div>
+
+        <!-- Touch Controls (shown only on coarse pointers / narrow touch devices) -->
+        <div class="touch-controls" id="touchControls" aria-label="Touch Controls">
+          <div class="touch-group">
+            <button class="touch-btn" data-control="left" type="button">&larr;</button>
+            <button class="touch-btn" data-control="right" type="button">&rarr;</button>
+          </div>
+          <div class="touch-group">
+            <button class="touch-btn touch-dial" data-control="dialDown" type="button">V-</button>
+            <button class="touch-btn touch-dial" data-control="dialUp" type="button">V+</button>
+            <button class="touch-btn touch-jump" data-control="jump" type="button">JUMP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Modal -->
+      <section class="overlay overlay-modal" id="pauseModal" aria-label="Paused">
+        <div class="modal-card">
+          <p class="eyebrow-tag" id="pauseChamberTag">CHAMBER 01</p>
+          <h2>BENCH PAUSED</h2>
+          <div class="modal-actions">
+            <button class="btn-brass btn-primary" id="btnResume" type="button">RESUME</button>
+            <button class="btn-brass btn-secondary" id="btnPauseRestart" type="button">RESTART CHAMBER</button>
+            <button class="btn-brass btn-secondary" id="btnPauseChambers" type="button">CHAMBER MATRIX</button>
+            <button class="btn-brass btn-secondary" id="btnPauseMenu" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chamber Complete Modal -->
+      <section class="overlay overlay-modal" id="completeModal" aria-label="Chamber Complete">
+        <div class="modal-card">
+          <p class="eyebrow-tag" id="completeTag">CHAMBER 01 STABILIZED</p>
+          <h2 id="completeTitle">VALVE OPENED</h2>
+          <div class="complete-stats">
+            <div class="stat-box">
+              <span class="hud-kicker">TIME</span>
+              <strong id="completeTime">00:00.0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-kicker">CELLS</span>
+              <strong id="completeCells">0 / 3</strong>
+            </div>
+            <div class="stat-box">
+              <span class="hud-kicker">BEST</span>
+              <strong id="completeBest">--:--</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-brass btn-primary" id="btnNextChamber" type="button">NEXT CHAMBER</button>
+            <button class="btn-brass btn-secondary" id="btnReplayChamber" type="button">REPLAY</button>
+            <button class="btn-brass btn-secondary" id="btnCompleteMenu" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modular Script Architecture (compatible with both file:// and HTTP) -->
+  <script src="js/core/constants.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/input.js"></script>
+  <script src="js/core/renderer.js"></script>
+  <script src="js/world/chambers.js"></script>
+  <script src="js/world/entities.js"></script>
+  <script src="js/world/physics.js"></script>
+  <script src="js/ui/loading.js"></script>
+  <script src="js/ui/menu.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+(function () {
+  window.FilamentApp = window.FilamentApp || {};
+
+  const { PHYSICS, PLAYER, HEIGHT, COLORS } = window.FilamentApp.CONSTANTS;
+
+  function aabbOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function stepPlayer(player, chamber, input, dt, time, callbacks) {
+    const { audio, entities } = window.FilamentApp;
+
+    // Rheostat voltage control
+    const dialDir = input.getDialDelta();
+    if (dialDir !== 0) {
+      player.savedVoltage = Math.max(
+        PLAYER.MIN_VOLTAGE,
+        Math.min(PLAYER.MAX_VOLTAGE, player.savedVoltage + dialDir * PLAYER.DIAL_RATE * dt)
+      );
+    }
+
+    const wheel = input.consumeWheel();
+    if (wheel !== 0) {
+      player.savedVoltage = Math.max(
+        PLAYER.MIN_VOLTAGE,
+        Math.min(PLAYER.MAX_VOLTAGE, player.savedVoltage + wheel)
+      );
+    }
+
+    if (input.consumePress("Digit1")) {
+      player.savedVoltage = PLAYER.LOW_SNAP;
+      audio.click();
+    } else if (input.consumePress("Digit2")) {
+      player.savedVoltage = PLAYER.MID_SNAP;
+      audio.click();
+    } else if (input.consumePress("Digit3")) {
+      player.savedVoltage = PLAYER.HIGH_SNAP;
+      audio.click();
+    }
+
+    const targetVoltage = input.isOverdriveHeld() ? 100 : player.savedVoltage;
+    player.voltage += (targetVoltage - player.voltage) * Math.min(1, dt * 18);
+    audio.setVoltageHum(player.voltage);
+
+    // Horizontal movement
+    const moveDir = input.getHorizontal();
+    const accel = player.onGround ? PHYSICS.MOVE_ACCEL : PHYSICS.AIR_ACCEL;
+    const decel = player.onGround ? PHYSICS.MOVE_DECEL : PHYSICS.AIR_DECEL;
+
+    if (moveDir !== 0) {
+      player.vx += moveDir * accel * dt;
+      player.facing = moveDir;
+      if (Math.abs(player.vx) > PHYSICS.MAX_SPEED) {
+        player.vx = Math.sign(player.vx) * PHYSICS.MAX_SPEED;
+      }
+    } else {
+      const drop = decel * dt;
+      if (Math.abs(player.vx) <= drop) player.vx = 0;
+      else player.vx -= Math.sign(player.vx) * drop;
+    }
+
+    // Coyote timer
+    if (player.onGround) {
+      player.coyoteTimer = PHYSICS.COYOTE_TIME;
+    } else {
+      player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+    }
+
+    // Jump execution (buffered + coyote)
+    if (input.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+      player.vy = -PHYSICS.JUMP_VELOCITY;
+      player.onGround = false;
+      player.coyoteTimer = 0;
+      input.jumpBufferTimer = 0;
+      player.scaleX = 0.8;
+      player.scaleY = 1.24;
+      audio.jump(player.voltage);
+      callbacks.onBurst(player.x + player.w / 2, player.y + player.h, COLORS.AMBER_BRIGHT, 7, 110);
+    }
+
+    // Variable jump height cut
+    if (!input.isJumpHeld() && player.vy < -140) {
+      player.vy *= Math.pow(PHYSICS.JUMP_CUT_MULTIPLIER, dt * 12);
+    }
+
+    // Gravity
+    player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * dt);
+
+    // Build active solid colliders (platforms + energized filament bridges)
+    const solids = [...chamber.platforms];
+    for (const b of chamber.bridges) {
+      if (player.voltage >= b.minVoltage) {
+        solids.push(b);
+      }
+    }
+
+    // X axis move & resolve
+    player.x += player.vx * dt;
+    for (const s of solids) {
+      if (aabbOverlap(player, s)) {
+        if (player.vx > 0) player.x = s.x - player.w;
+        else if (player.vx < 0) player.x = s.x + s.w;
+        player.vx = 0;
+      }
+    }
+
+    // Y axis move & resolve
+    const wasOnGround = player.onGround;
+    player.onGround = false;
+    player.y += player.vy * dt;
+    for (const s of solids) {
+      if (aabbOverlap(player, s)) {
+        if (player.vy > 0) {
+          player.y = s.y - player.h;
+          if (!wasOnGround && player.vy > 220) {
+            player.scaleX = 1.22;
+            player.scaleY = 0.8;
+          }
+          player.vy = 0;
+          player.onGround = true;
+        } else if (player.vy < 0) {
+          player.y = s.y + s.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // Smooth squash & stretch recovery
+    player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+    player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+
+    // Trail ribbon
+    player.trail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2, v: player.voltage });
+    if (player.trail.length > 10) player.trail.shift();
+
+    // Surge Coils
+    for (const c of chamber.coils) {
+      if (c.bounceAnim > 0) c.bounceAnim = Math.max(0, c.bounceAnim - dt * 4);
+      const hitbox = { x: c.x, y: c.y - 6, w: c.w, h: c.h + 8 };
+      if (aabbOverlap(player, hitbox) && player.vy >= -40) {
+        const power = (c.basePower || 1) * (660 + (player.voltage / 100) * 320);
+        player.vy = -power;
+        player.onGround = false;
+        player.coyoteTimer = 0;
+        player.scaleX = 0.72;
+        player.scaleY = 1.32;
+        c.bounceAnim = 1;
+        audio.coil(0.85 + player.voltage / 250);
+        callbacks.onBurst(c.x + c.w / 2, c.y, COLORS.AMBER_BRIGHT, 16, 220);
+      }
+    }
+
+    // Cool Gates (hazard when voltage > maxVoltage)
+    for (const g of chamber.coolGates) {
+      if (player.voltage > g.maxVoltage && aabbOverlap(player, g)) {
+        callbacks.onReset("COOL GATE OVERLOAD");
+        return;
+      }
+    }
+
+    // Pulsing Arc Hazards
+    for (const h of chamber.hazards) {
+      const period = h.period || 2.4;
+      const offset = h.offset || 0;
+      const phase = ((time + offset) % period) / period;
+      const active = h.alwaysOn ? true : phase < (h.duty || 0.52);
+      if (active && aabbOverlap(player, { x: h.x + 2, y: h.y + 8, w: h.w - 4, h: h.h - 16 })) {
+        callbacks.onReset("ARC DISCHARGE");
+        return;
+      }
+    }
+
+    // Relay Nodes
+    for (const r of chamber.relays) {
+      if (!r.activated && player.voltage >= r.minVoltage) {
+        const box = { x: r.x - 22, y: r.y - 28, w: 44, h: 52 };
+        if (aabbOverlap(player, box)) {
+          r.activated = true;
+          audio.relay();
+          callbacks.onBurst(r.x, r.y, COLORS.CYAN_BRIGHT, 18, 210);
+        }
+      }
+    }
+
+    // Capacitor Cells
+    for (const cell of chamber.cells) {
+      if (!cell.collected) {
+        const dx = player.x + player.w / 2 - cell.x;
+        const dy = player.y + player.h / 2 - cell.y;
+        if (Math.hypot(dx, dy) < 30) {
+          cell.collected = true;
+          audio.collect();
+          callbacks.onBurst(cell.x, cell.y, COLORS.TUNGSTEN, 12, 160);
+        }
+      }
+    }
+
+    // Void fall reset
+    if (player.y > HEIGHT + 60) {
+      callbacks.onReset("LOST CONTACT");
+      return;
+    }
+
+    // Exit Valve check
+    const allRelaysOn = chamber.relays.every((r) => r.activated);
+    if (allRelaysOn) {
+      const ex = chamber.exit;
+      const exitBox = { x: ex.x - 26, y: ex.y - 78, w: 52, h: 78 };
+      if (aabbOverlap(player, exitBox)) {
+        callbacks.onComplete();
+      }
+    }
+  }
+
+  window.FilamentApp.physics = {
+    stepPlayer,
+  };
+})();
