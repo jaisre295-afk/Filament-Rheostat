@@ -85,7 +85,7 @@
     showHud(chamber) {
       this.chamberCode.textContent = chamber.code;
       this.chamberName.textContent = chamber.name;
-      this.baseHint = chamber.hint || "";
+      this.baseHint = chamber.briefing || chamber.hint || "";
       this.hintText.textContent = this.baseHint;
       this.hudEl.classList.add("is-active");
     }

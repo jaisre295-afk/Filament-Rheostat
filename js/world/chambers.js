@@ -470,10 +470,24 @@
     10: { bgTop: "#0d0908", bgMid: "#1a1210", bgBot: "#281912", halo: "255,204,110", accent: "#ffd47e", grid: "240,195,120", deco: "crown" },
   };
 
+  const CHAMBER_BRIEFINGS = {
+    1: "MISSION 01: Tune Node A (Q/E) & Node B (Z/C) or click them for -/+ resistance. Cross speed zones, wait for CYAN laser, avoid OVERHEAT anode, reach EXIT OPEN.",
+    2: "MISSION 02: Energize Filament Bridges by raising Node A voltage (E or 3). Cross the incandescent span to stabilize the exit.",
+    3: "MISSION 03: Boost current on Surge Coils to launch higher into the upper gallery. Collect all capacitor cells along the arc.",
+    4: "MISSION 04: Cool your current with Q or 1 before passing blue Cool Gates (≤45% / ≤35%). High voltage will overload them.",
+    5: "MISSION 05: Activate both Relay Nodes at their required voltage thresholds to unlock the vacuum-tube Exit Valve.",
+    6: "MISSION 06: Time your dashes between pulsing crimson Jacob's Arcs. Stay calm, watch the cycle, and power the relay.",
+    7: "MISSION 07: Rapidly alternate between High Voltage (bridges) and Low Voltage (cool gates) to traverse the thermal manifold.",
+    8: "MISSION 08: Chain Surge Coils and high-voltage bridges up the vertical pentode shaft. Watch the mid-shaft arc emitter.",
+    9: "MISSION 09: Conquer both upper relays on opposite wings of the busbar. Use Node A/B balance and cool-gate timing.",
+    10: "MISSION 10: Final calibration across the Crown Triode. Combine bridges, coils, cool gates, arcs, and dual relays to complete the lab.",
+  };
+
   function cloneChamber(id) {
     const template = CHAMBERS.find((c) => c.id === id) || CHAMBERS[0];
     return {
       ...template,
+      briefing: CHAMBER_BRIEFINGS[template.id] || template.hint || "",
       theme: CHAMBER_THEMES[template.id] || CHAMBER_THEMES[1],
       rheostat: template.rheostat ? { ...template.rheostat } : null,
       rheostats: (template.rheostats || []).map((r) => ({ ...r })),
