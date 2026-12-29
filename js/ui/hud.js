@@ -11,6 +11,8 @@
       this.chamberName = document.getElementById("hudChamberName");
       this.voltageText = document.getElementById("hudVoltage");
       this.rheostatFill = document.getElementById("hudRheostatFill");
+      this.resistanceText = document.getElementById("hudResistance");
+      this.beltSpeedText = document.getElementById("hudBeltSpeed");
       this.relaysText = document.getElementById("hudRelays");
       this.cellsText = document.getElementById("hudCells");
       this.timerText = document.getElementById("hudTimer");
@@ -89,6 +91,13 @@
       const volts = Math.round((v / 100) * 240);
       this.voltageText.textContent = `${v}% · ${volts}V`;
       this.rheostatFill.style.width = `${v}%`;
+
+      const { resistanceOhms, speedFactor } = window.FilamentApp.physics.getRheostatMetrics(player.voltage);
+      const activeBelt = chamber.conveyors && chamber.conveyors[0];
+      const maxSpd = activeBelt ? activeBelt.maxSpeed || 230 : 230;
+      const speedMs = ((maxSpd * speedFactor) / 50).toFixed(1);
+      if (this.resistanceText) this.resistanceText.textContent = `${resistanceOhms} Ω`;
+      if (this.beltSpeedText) this.beltSpeedText.textContent = `${speedMs} m/s`;
 
       const relaysDone = chamber.relays.filter((r) => r.activated).length;
       this.relaysText.textContent = `${relaysDone}/${chamber.relays.length}`;

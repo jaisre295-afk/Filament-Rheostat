@@ -281,6 +281,20 @@ body {
   background: rgba(255, 255, 255, 0.28);
 }
 
+.rheostat-submetrics {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: clamp(8px, 0.72cqw, 10px);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.rheostat-submetrics strong {
+  font-size: inherit;
+  color: var(--cyan-bright);
+}
+
 .hud-metrics {
   flex-direction: row;
   align-items: center;

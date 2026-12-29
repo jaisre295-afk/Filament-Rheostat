@@ -192,6 +192,12 @@
       if (!ch) return;
 
       for (const p of ch.platforms) r.drawPlatform(p);
+      if (ch.rheostat) {
+        r.drawRheostatStation(ch.rheostat, this.player.voltage, this.time);
+      }
+      for (const belt of ch.conveyors || []) {
+        r.drawConveyorBelt(belt, this.player.voltage, this.time, ch.rheostat);
+      }
       for (const b of ch.bridges) r.drawBridge(b, this.player.voltage, this.time);
       for (const c of ch.coils) r.drawCoil(c, this.player.voltage, this.time);
       for (const g of ch.coolGates) r.drawCoolGate(g, this.player.voltage, this.time);

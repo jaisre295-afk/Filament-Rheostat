@@ -558,21 +558,263 @@
       ctx.restore();
     }
 
+    drawRheostatStation(station, voltage, time) {
+      const ctx = this.ctx;
+      const norm = Math.max(0, Math.min(1, voltage / 100));
+      const resistanceOhms = Math.round(120 - norm * 108);
+      const x = station.x;
+      const baseY = station.y;
+      const w = station.w || 120;
+      const h = station.h || 64;
+      const topY = baseY - h;
+      const wiperX = x + 16 + norm * (w - 32);
+
+      ctx.save();
+      // Warm tungsten glow aura radiating from coil
+      const aura = ctx.createRadialGradient(x + w / 2, topY + 22, 10, x + w / 2, topY + 22, 95);
+      aura.addColorStop(0, voltageColor(voltage, 0.16 + norm * 0.24));
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(x + w / 2, topY + 22, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cast-iron pedestal legs
+      ctx.fillStyle = "#221b17";
+      ctx.strokeStyle = "rgba(217, 169, 94, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(x, topY + 14, 14, h - 14);
+      ctx.fillRect(x + w - 14, topY + 14, 14, h - 14);
+      ctx.strokeRect(x, topY + 14, 14, h - 14);
+      ctx.strokeRect(x + w - 14, topY + 14, 14, h - 14);
+
+      // Ceramic insulated core barrel
+      ctx.fillStyle = "#3a3029";
+      ctx.fillRect(x + 12, topY + 20, w - 24, 24);
+      ctx.strokeStyle = "rgba(240, 210, 165, 0.25)";
+      ctx.strokeRect(x + 12, topY + 20, w - 24, 24);
+
+      // Tungsten-glow wound resistance coil
+      const coils = 16;
+      const activeCoilEnd = wiperX;
+      for (let i = 0; i < coils; i++) {
+        const cx = x + 16 + ((w - 32) * i) / (coils - 1);
+        const energized = cx <= activeCoilEnd + 2;
+        ctx.strokeStyle = energized
+          ? voltageColor(Math.max(40, voltage), 0.92 + Math.sin(time * 8 + i) * 0.08)
+          : "rgba(110, 86, 62, 0.55)";
+        ctx.shadowColor = energized ? COLORS.AMBER_BRIGHT : "transparent";
+        ctx.shadowBlur = energized ? 10 : 0;
+        ctx.lineWidth = energized ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY + 19);
+        ctx.lineTo(cx, topY + 45);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+
+      // Top brass slider rail
+      ctx.fillStyle = "#9c7238";
+      ctx.fillRect(x + 4, topY + 4, w - 8, 6);
+      ctx.fillStyle = "#f4d38d";
+      ctx.fillRect(x + 4, topY + 4, w - 8, 2);
+
+      // Sliding brass wiper contact
+      ctx.fillStyle = "#e0b366";
+      ctx.strokeStyle = "#2b1d0c";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(wiperX - 8, topY - 4, 16, 26, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ceramic bakelite knob handle
+      ctx.fillStyle = "#1b1411";
+      ctx.strokeStyle = COLORS.AMBER_BRIGHT;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(wiperX - 6, topY - 12, 12, 9, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass plaque reading live resistance
+      ctx.fillStyle = "rgba(14, 12, 10, 0.88)";
+      ctx.strokeStyle = "rgba(217, 169, 94, 0.5)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x + 10, baseY - 19, w - 20, 16, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COLORS.AMBER_BRIGHT;
+      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(`R: ${resistanceOhms} Ω`, x + w / 2, baseY - 7);
+      ctx.restore();
+    }
+
+    drawConveyorBelt(belt, voltage, time, rheostat) {
+      const ctx = this.ctx;
+      const norm = Math.max(0, Math.min(1, voltage / 100));
+      const resistanceOhms = Math.round(120 - norm * 108);
+      const speedPx = Math.abs(belt.speed || (belt.maxSpeed || 230) * (0.12 + norm * 0.88));
+      const speedMs = (speedPx / 50).toFixed(1);
+      const x = belt.x;
+      const y = belt.y;
+      const w = belt.w;
+      const h = belt.h;
+      const r = h / 2;
+
+      ctx.save();
+      // Copper power conduit from rheostat station to conveyor belt
+      if (rheostat) {
+        const startX = rheostat.x + rheostat.w;
+        const startY = rheostat.y - 26;
+        const endX = x + 12;
+        const endY = y + h / 2;
+        ctx.strokeStyle = "#8f5230";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(startX + 18, startY);
+        ctx.lineTo(startX + 18, endY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Subtle glowing current pulse traveling along cable
+        ctx.strokeStyle = voltageColor(voltage, 0.55);
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 12]);
+        ctx.lineDashOffset = -time * (30 + norm * 90);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Steel support struts underneath belt
+      ctx.fillStyle = "#1d1814";
+      ctx.strokeStyle = "rgba(217, 169, 94, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(x + 28, y + h, 14, 158);
+      ctx.fillRect(x + w - 42, y + h, 14, 158);
+      ctx.strokeRect(x + 28, y + h, 14, 158);
+      ctx.strokeRect(x + w - 42, y + h, 14, 158);
+
+      // Outer conveyor frame housing
+      ctx.fillStyle = "#211b17";
+      ctx.strokeStyle = "rgba(224, 179, 102, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+      ctx.stroke();
+
+      // Moving belt surface segments (clipped inside rounded belt frame)
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 2, w - 8, h - 4, r - 2);
+      ctx.clip();
+
+      const offset = ((belt.offset || 0) % 28 + 28) % 28;
+      for (let bx = x - 28 + offset; bx < x + w + 28; bx += 28) {
+        // Dark ribbed tread
+        ctx.fillStyle = "#120f0d";
+        ctx.fillRect(bx, y, 14, h);
+        // Brass/copper traction cleat highlight on top edge
+        ctx.fillStyle = voltageColor(voltage, 0.72);
+        ctx.fillRect(bx + 2, y + 2, 10, 4);
+        // Directional chevron lamp in center
+        ctx.strokeStyle = voltageColor(voltage, 0.48);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        const midY = y + h / 2;
+        ctx.moveTo(bx + 4, midY - 4);
+        ctx.lineTo(bx + 9, midY);
+        ctx.lineTo(bx + 4, midY + 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Rotating brass sprockets at both ends
+      const angle = (belt.offset || 0) * 0.16;
+      const drawSprocket = (sx) => {
+        ctx.save();
+        ctx.translate(sx, y + r);
+        ctx.fillStyle = "#3c2b17";
+        ctx.strokeStyle = "#d9a95e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.rotate(angle);
+        ctx.strokeStyle = "#f4d38d";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-(r - 8), 0);
+        ctx.lineTo(r - 8, 0);
+        ctx.moveTo(0, -(r - 8));
+        ctx.lineTo(0, r - 8);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawSprocket(x + r);
+      drawSprocket(x + w - r);
+
+      // Diegetic Resistance & Speed Indicator Panel mounted under the belt
+      const panelW = 196;
+      const panelH = 34;
+      const px = x + w / 2 - panelW / 2;
+      const py = y + h + 14;
+
+      ctx.fillStyle = "rgba(15, 13, 11, 0.9)";
+      ctx.strokeStyle = "rgba(217, 169, 94, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(px, py, panelW, panelH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#9d886c";
+      ctx.fillText("RESISTANCE", px + 10, py + 12);
+      ctx.fillText("BELT SPEED", px + 108, py + 12);
+
+      ctx.font = 'bold 12px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = COLORS.AMBER_BRIGHT;
+      ctx.fillText(`${resistanceOhms} Ω`, px + 10, py + 27);
+      ctx.fillStyle = COLORS.CYAN_BRIGHT;
+      ctx.fillText(`${speedMs} m/s`, px + 108, py + 27);
+
+      // Divider line
+      ctx.strokeStyle = "rgba(217, 169, 94, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px + 96, py + 6);
+      ctx.lineTo(px + 96, py + panelH - 6);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
     drawPlayer(player, time) {
       const ctx = this.ctx;
       const cx = player.x + player.w / 2;
-      const cy = player.y + player.h / 2;
       const v = player.voltage;
+      const dir = player.facing || 1;
+      const walk = player.walkPhase || 0;
+      const moving = player.onGround && Math.abs(player.vx) > 12;
 
-      // Trailing spark ribbon
+      // Delicate trailing spark ribbon
       if (player.trail.length > 1) {
         ctx.save();
         for (let i = 0; i < player.trail.length; i++) {
           const t = player.trail[i];
-          const a = (i / player.trail.length) * 0.42;
+          const a = (i / player.trail.length) * 0.28;
           ctx.fillStyle = voltageColor(t.v, a);
           ctx.beginPath();
-          ctx.arc(t.x, t.y, 2 + (i / player.trail.length) * 5, 0, Math.PI * 2);
+          ctx.arc(t.x, t.y, 1.5 + (i / player.trail.length) * 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -580,51 +822,126 @@
 
       ctx.save();
       ctx.translate(cx, player.y + player.h);
-      ctx.scale(player.scaleX, player.scaleY);
-      ctx.translate(0, -player.h / 2);
+      ctx.scale(player.scaleX * dir, player.scaleY);
 
-      // Ambient voltage halo around player
-      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 28 + v * 0.25);
-      glow.addColorStop(0, voltageColor(v, 0.38));
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
+      // Soft contact shadow when grounded
+      if (player.onGround) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle tungsten aura around scientist
+      const aura = ctx.createRadialGradient(0, -22, 4, 0, -22, 34);
+      aura.addColorStop(0, voltageColor(v, 0.24));
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, 0, 28 + v * 0.25, 0, Math.PI * 2);
+      ctx.arc(0, -22, 34, 0, Math.PI * 2);
       ctx.fill();
 
-      // Glass bulb head/body
-      ctx.fillStyle = "#1c1613";
-      ctx.strokeStyle = voltageColor(v, 0.95);
-      ctx.lineWidth = 2.4;
+      // Articulated legs & brass industrial boots
+      const legSwing = !player.onGround ? 5.5 : moving ? Math.sin(walk) * 6 : 0;
+      const drawLeg = (hipX, swing) => {
+        ctx.strokeStyle = "#3a322d";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(hipX, -13);
+        ctx.lineTo(hipX + swing, -4);
+        ctx.stroke();
+
+        ctx.fillStyle = "#b58540";
+        ctx.beginPath();
+        ctx.roundRect(hipX + swing - 3.5, -5.5, 8.5, 5.5, 2);
+        ctx.fill();
+      };
+      drawLeg(-3, -legSwing);
+      drawLeg(3, legSwing);
+
+      // Back-mounted vacuum-tube capacitor pack
+      ctx.fillStyle = "#2b221c";
+      ctx.strokeStyle = "#a87e42";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(-player.w / 2, -player.h / 2, player.w, player.h - 6, [14, 14, 6, 6]);
+      ctx.roundRect(-14, -29, 8, 16, 3);
       ctx.fill();
       ctx.stroke();
 
-      // Brass base boots
-      ctx.fillStyle = "#c9974d";
-      ctx.fillRect(-player.w / 2 + 2, player.h / 2 - 8, player.w - 4, 8);
-
-      // Expressive glowing tungsten filament core / eyes
-      const eyeOffset = player.facing * 4;
-      const pulse = 0.85 + 0.15 * Math.sin(time * 9);
+      // Glowing tungsten filament inside backpack tube
       ctx.shadowColor = voltageColor(v, 1);
-      ctx.shadowBlur = 12;
-      ctx.fillStyle = v >= 85 ? "#ffffff" : voltageColor(v, pulse);
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = v >= 85 ? "#ffffff" : voltageColor(v, 0.95);
+      ctx.fillRect(-11.5, -26, 3, 10);
+      ctx.shadowBlur = 0;
+
+      // Futuristic ceramic-white lab coat torso with brass trim
+      ctx.fillStyle = "#e8dfd0";
+      ctx.strokeStyle = "#5c4a39";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(eyeOffset - 4, -5, 3, 0, Math.PI * 2);
-      ctx.arc(eyeOffset + 4, -5, 3, 0, Math.PI * 2);
+      ctx.moveTo(-7, -28);
+      ctx.lineTo(7, -28);
+      ctx.lineTo(10, -11);
+      ctx.lineTo(-9, -11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass belt & front lapel accent
+      ctx.fillStyle = "#c79447";
+      ctx.fillRect(-8, -16, 16, 3);
+      ctx.fillStyle = "#b56439";
+      ctx.fillRect(1, -27, 2.5, 11);
+
+      // Articulated front arm
+      const armSwing = !player.onGround ? -5 : moving ? -Math.sin(walk) * 5 : Math.sin(time * 2.5) * 1.2;
+      ctx.strokeStyle = "#d9cebe";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(2, -25);
+      ctx.lineTo(6 + armSwing, -16);
+      ctx.stroke();
+      ctx.fillStyle = "#47372a";
+      ctx.beginPath();
+      ctx.arc(6 + armSwing, -16, 2.8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Filament arch
-      ctx.strokeStyle = voltageColor(v, 0.9);
-      ctx.lineWidth = 2;
+      // Futuristic helmet / head dome
+      ctx.fillStyle = "#f2eadc";
+      ctx.strokeStyle = "#7a5e3b";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(-5, 7);
-      ctx.lineTo(-3, 2);
-      ctx.lineTo(3, 2);
-      ctx.lineTo(5, 7);
+      ctx.arc(0, -34, 8.8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
+
+      // Brass visor frame & glowing tungsten-amber ocular visor
+      ctx.fillStyle = "#1c1816";
+      ctx.beginPath();
+      ctx.roundRect(1, -38.5, 8.2, 7.6, 3.2);
+      ctx.fill();
+
+      ctx.shadowColor = voltageColor(v, 1);
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = v >= 85 ? "#ffffff" : voltageColor(v, 0.95);
+      ctx.beginPath();
+      ctx.roundRect(2.4, -36.8, 5.8, 4.2, 1.8);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Tiny brass antenna sensor on helmet
+      ctx.strokeStyle = "#c79447";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-3, -42);
+      ctx.lineTo(-5, -47);
+      ctx.stroke();
+      ctx.fillStyle = COLORS.CYAN_BRIGHT;
+      ctx.beginPath();
+      ctx.arc(-5, -47, 1.7, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }

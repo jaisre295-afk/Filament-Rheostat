@@ -13,6 +13,8 @@
       vy: 0,
       facing: 1,
       onGround: false,
+      groundedOnBelt: false,
+      walkPhase: 0,
       coyoteTimer: 0,
       voltage: startVoltage ?? PLAYER.BASE_VOLTAGE,
       savedVoltage: startVoltage ?? PLAYER.BASE_VOLTAGE,

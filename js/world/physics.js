@@ -7,6 +7,15 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
+  function getRheostatMetrics(voltage) {
+    const norm = Math.max(0, Math.min(1, voltage / 100));
+    // Higher voltage setting = lower rheostat resistance (Ohm's-law style: 120 Ω -> 12 Ω)
+    const resistanceOhms = Math.round(120 - norm * 108);
+    // Belt speed scales cleanly with current (1.0 = full speed)
+    const speedFactor = 0.12 + norm * 0.88;
+    return { norm, resistanceOhms, speedFactor };
+  }
+
   function stepPlayer(player, chamber, input, dt, time, callbacks) {
     const { audio, entities } = window.FilamentApp;
 
@@ -42,6 +51,14 @@
     player.voltage += (targetVoltage - player.voltage) * Math.min(1, dt * 18);
     audio.setVoltageHum(player.voltage);
 
+    const { speedFactor } = getRheostatMetrics(player.voltage);
+
+    // Update conveyor belts from live rheostat resistance/current
+    for (const belt of chamber.conveyors || []) {
+      belt.speed = (belt.maxSpeed || 220) * speedFactor * (belt.direction || 1);
+      belt.offset = ((belt.offset || 0) + belt.speed * dt) % 28;
+    }
+
     // Horizontal movement
     const moveDir = input.getHorizontal();
     const accel = player.onGround ? PHYSICS.MOVE_ACCEL : PHYSICS.AIR_ACCEL;
@@ -70,6 +87,7 @@
     if (input.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
       player.vy = -PHYSICS.JUMP_VELOCITY;
       player.onGround = false;
+      player.groundedOnBelt = false;
       player.coyoteTimer = 0;
       input.jumpBufferTimer = 0;
       player.scaleX = 0.8;
@@ -86,20 +104,26 @@
     // Gravity
     player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * dt);
 
-    // Build active solid colliders (platforms + energized filament bridges)
+    // Build active solid colliders (platforms + conveyors + energized filament bridges)
     const solids = [...chamber.platforms];
+    for (const belt of chamber.conveyors || []) {
+      solids.push({ ...belt, isBelt: true, beltSpeed: belt.speed });
+    }
     for (const b of chamber.bridges) {
       if (player.voltage >= b.minVoltage) {
         solids.push(b);
       }
     }
 
+    // Apply conveyor surface carry before player collision check
+    const beltCarry = player.groundedOnBelt ? player.currentBeltSpeed || 0 : 0;
+
     // X axis move & resolve
-    player.x += player.vx * dt;
+    player.x += (player.vx + beltCarry) * dt;
     for (const s of solids) {
       if (aabbOverlap(player, s)) {
-        if (player.vx > 0) player.x = s.x - player.w;
-        else if (player.vx < 0) player.x = s.x + s.w;
+        if (player.vx + beltCarry > 0) player.x = s.x - player.w;
+        else if (player.vx + beltCarry < 0) player.x = s.x + s.w;
         player.vx = 0;
       }
     }
@@ -107,6 +131,8 @@
     // Y axis move & resolve
     const wasOnGround = player.onGround;
     player.onGround = false;
+    player.groundedOnBelt = false;
+    player.currentBeltSpeed = 0;
     player.y += player.vy * dt;
     for (const s of solids) {
       if (aabbOverlap(player, s)) {
@@ -118,11 +144,24 @@
           }
           player.vy = 0;
           player.onGround = true;
+          if (s.isBelt) {
+            player.groundedOnBelt = true;
+            player.currentBeltSpeed = s.beltSpeed;
+          }
         } else if (player.vy < 0) {
           player.y = s.y + s.h;
           player.vy = 0;
         }
       }
+    }
+
+    // Advance scientist stride animation when walking on ground
+    if (player.onGround && Math.abs(player.vx) > 12) {
+      player.walkPhase += Math.abs(player.vx) * dt * 0.055;
+    } else if (!player.onGround) {
+      player.walkPhase += dt * 2.5;
+    } else {
+      player.walkPhase *= 0.82;
     }
 
     // Smooth squash & stretch recovery
@@ -214,5 +253,6 @@
 
   window.FilamentApp.physics = {
     stepPlayer,
+    getRheostatMetrics,
   };
 })();
