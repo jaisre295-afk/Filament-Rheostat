@@ -104,10 +104,13 @@
         },
       ],
       lasers: [
-        { x: 960, y: 24, w: 18, h: 396, openTime: 2.4, warnTime: 1.1, lockTime: 1.6, offset: 0 },
+        { x: 960, y: 24, w: 18, h: 396, openTime: 3.4, warnTime: 1.4, lockTime: 1.0, offset: 0 },
       ],
       anodes: [
-        { x: 750, y: 404, w: 50, h: 88, safeTime: 2.0, warnTime: 1.4, overheatTime: 1.5, coolTime: 1.6, offset: 0.4 },
+        { x: 750, y: 404, w: 50, h: 88, safeTime: 3.2, warnTime: 1.8, overheatTime: 1.0, coolTime: 2.0, offset: 0.4 },
+      ],
+      checkpoints: [
+        { x: 720, y: 492 },
       ],
       bridges: [],
       coils: [],
@@ -682,6 +685,7 @@
       hazards: template.hazards.map((h) => ({ ...h })),
       lasers: (template.lasers || []).map((l) => ({ ...l })),
       anodes: (template.anodes || []).map((a) => ({ ...a })),
+      checkpoints: (template.checkpoints || []).map((cp) => ({ ...cp, activated: false })),
       relays: template.relays.map((r) => ({ ...r, activated: false })),
       cells: template.cells.map((c) => ({ ...c, collected: false })),
     };

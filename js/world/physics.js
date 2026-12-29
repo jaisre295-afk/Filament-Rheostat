@@ -472,6 +472,20 @@
       }
     }
 
+    // Checkpoints (save respawn position without losing progress)
+    for (const cp of chamber.checkpoints || []) {
+      if (!cp.activated) {
+        const box = { x: cp.x - 22, y: cp.y - 54, w: 44, h: 56 };
+        if (aabbOverlap(player, box)) {
+          cp.activated = true;
+          player.checkpoint = { x: cp.x - player.w / 2, y: cp.y - player.h - 2 };
+          audio.relay();
+          callbacks.onBurst(cp.x, cp.y - 26, COLORS.CYAN_BRIGHT, 14, 150);
+          if (callbacks.onCheckpoint) callbacks.onCheckpoint();
+        }
+      }
+    }
+
     // Capacitor Cells
     for (const cell of chamber.cells) {
       if (!cell.collected) {

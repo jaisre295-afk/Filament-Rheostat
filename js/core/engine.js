@@ -156,6 +156,29 @@
 
     resetChamber(reason) {
       if (!this.currentChamber) return;
+      if (reason && this.player && this.player.checkpoint) {
+        // Respawn at active checkpoint while preserving cells, relays & saved progress
+        audio.zap();
+        hudUI.flashMessage(`${reason} — RESPAWNING AT CHECKPOINT`);
+        this.player.x = this.player.checkpoint.x;
+        this.player.y = this.player.checkpoint.y;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.onGround = false;
+        this.player.groundedOnBelt = false;
+        this.player.groundedMover = null;
+        this.player.trail = [];
+        entities.spawnBurst(
+          this.particles,
+          this.player.x + this.player.w / 2,
+          this.player.y + this.player.h / 2,
+          COLORS.CYAN_BRIGHT,
+          16,
+          170
+        );
+        return;
+      }
+
       if (reason) {
         audio.zap();
         hudUI.flashMessage(`${reason} — RE-EVACUATING`);
@@ -259,6 +282,7 @@
           physics.stepPlayer(this.player, this.currentChamber, input, dt, this.time, {
             onBurst: (x, y, color, count, speed) =>
               entities.spawnBurst(this.particles, x, y, color, count, speed),
+            onCheckpoint: () => hudUI.flashMessage("CHECKPOINT SAVED", 1.4),
             onReset: (reason) => this.resetChamber(reason),
             onComplete: () => this.completeChamber(),
           });
@@ -322,6 +346,7 @@
       for (const h of ch.hazards) r.drawHazard(h, this.time);
       for (const laser of ch.lasers || []) r.drawLaserBarrier(laser, this.time);
       for (const anode of ch.anodes || []) r.drawAnodeHazard(anode, this.time);
+      for (const cp of ch.checkpoints || []) r.drawCheckpoint(cp, this.time);
       for (const rel of ch.relays) r.drawRelay(rel, this.time);
       for (const cell of ch.cells) r.drawCell(cell, this.time);
 

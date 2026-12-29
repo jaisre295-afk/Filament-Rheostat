@@ -680,6 +680,42 @@
       ctx.restore();
     }
 
+    drawCheckpoint(cp, time) {
+      const ctx = this.ctx;
+      const x = cp.x;
+      const y = cp.y;
+      const active = !!cp.activated;
+      const pulse = 0.8 + 0.2 * Math.sin(time * 5);
+
+      ctx.save();
+      // Brass floor base
+      ctx.fillStyle = "#4f3a1e";
+      ctx.strokeStyle = active ? COLORS.CYAN_BRIGHT : "#d9a95e";
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(x - 14, y - 6, 28, 6);
+      ctx.strokeRect(x - 14, y - 6, 28, 6);
+
+      // Pylon mast
+      ctx.fillStyle = "#241d17";
+      ctx.fillRect(x - 4, y - 40, 8, 34);
+      ctx.strokeRect(x - 4, y - 40, 8, 34);
+
+      // Glass indicator lamp
+      ctx.shadowColor = active ? COLORS.CYAN : COLORS.AMBER;
+      ctx.shadowBlur = active ? 16 * pulse : 5;
+      ctx.fillStyle = active ? COLORS.CYAN_BRIGHT : "rgba(217, 169, 94, 0.38)";
+      ctx.beginPath();
+      ctx.arc(x, y - 44, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = active ? COLORS.CYAN_BRIGHT : "rgba(217, 169, 94, 0.72)";
+      ctx.font = 'bold 8px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(active ? "SAVED" : "CKPT", x, y - 55);
+      ctx.restore();
+    }
+
     drawRelay(r, time) {
       const ctx = this.ctx;
       ctx.save();
