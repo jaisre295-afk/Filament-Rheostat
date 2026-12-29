@@ -164,8 +164,6 @@
       document.getElementById("completeTime").textContent = fmt(timeSec);
       const faultsEl = document.getElementById("completeFaults");
       if (faultsEl) faultsEl.textContent = String(faults);
-      const cellsEl = document.getElementById("completeCells");
-      if (cellsEl) cellsEl.textContent = `${cellsCollected} / ${chamber.cells.length}`;
       document.getElementById("completeBest").textContent = fmt(bestTime);
       const unlockEl = document.getElementById("completeUnlockNotice");
       if (unlockEl) {
