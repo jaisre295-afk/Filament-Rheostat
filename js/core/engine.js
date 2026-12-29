@@ -38,6 +38,8 @@
       this.player = null;
       this.particles = [];
       this.exitTransition = 0;
+      this.failureTimer = 0;
+      this.failureReason = "";
       this.saveData = loadSave();
 
       this.loop = this.loop.bind(this);
@@ -146,6 +148,8 @@
       this.particles = [];
       this.chamberTime = 0;
       this.exitTransition = 0;
+      this.failureTimer = 0;
+      this.failureReason = "";
       this.scene = SCENES.PLAYING;
 
       menuUI.hide();
@@ -154,12 +158,28 @@
       hudUI.showHud(this.currentChamber);
     }
 
+    triggerFailure(reason) {
+      if (this.failureTimer > 0 || this.exitTransition > 0) return;
+      this.failureTimer = 0.38;
+      this.failureReason = reason || "HAZARD FAILURE";
+      audio.zap();
+      hudUI.flashMessage(`${this.failureReason} — RESTORING AT CHECKPOINT`, 1.4);
+      if (this.player) {
+        entities.spawnBurst(
+          this.particles,
+          this.player.x + this.player.w / 2,
+          this.player.y + this.player.h / 2,
+          COLORS.CRIMSON,
+          24,
+          240
+        );
+      }
+    }
+
     resetChamber(reason) {
       if (!this.currentChamber) return;
       if (reason && this.player && this.player.checkpoint) {
         // Respawn at active checkpoint while preserving cells, relays & saved progress
-        audio.zap();
-        hudUI.flashMessage(`${reason} — RESPAWNING AT CHECKPOINT`);
         this.player.x = this.player.checkpoint.x;
         this.player.y = this.player.checkpoint.y;
         this.player.vx = 0;
@@ -180,7 +200,6 @@
       }
 
       if (reason) {
-        audio.zap();
         hudUI.flashMessage(`${reason} — RE-EVACUATING`);
       }
       const prevId = this.currentChamber.id;
@@ -271,7 +290,14 @@
       }
 
       if (this.scene === SCENES.PLAYING && this.currentChamber && this.player) {
-        if (this.exitTransition > 0) {
+        if (this.failureTimer > 0) {
+          this.failureTimer -= dt;
+          entities.updateParticles(this.particles, dt);
+          if (this.failureTimer <= 0) {
+            this.failureTimer = 0;
+            this.resetChamber(this.failureReason);
+          }
+        } else if (this.exitTransition > 0) {
           this.exitTransition += dt;
           entities.updateParticles(this.particles, dt);
           if (this.exitTransition >= 0.48) {
@@ -283,7 +309,7 @@
             onBurst: (x, y, color, count, speed) =>
               entities.spawnBurst(this.particles, x, y, color, count, speed),
             onCheckpoint: () => hudUI.flashMessage("CHECKPOINT SAVED", 1.4),
-            onReset: (reason) => this.resetChamber(reason),
+            onReset: (reason) => this.triggerFailure(reason),
             onComplete: () => this.completeChamber(),
           });
           entities.updateParticles(this.particles, dt);
@@ -355,6 +381,15 @@
 
       r.drawPlayer(this.player, this.time);
       r.drawParticles(this.particles);
+
+      // Brief crimson flash overlay during failure sequence
+      if (this.failureTimer > 0) {
+        const a = Math.min(1, this.failureTimer / 0.38) * 0.38;
+        r.ctx.save();
+        r.ctx.fillStyle = `rgba(224, 83, 72, ${a})`;
+        r.ctx.fillRect(0, 0, CONSTANTS.WIDTH, CONSTANTS.HEIGHT);
+        r.ctx.restore();
+      }
 
       // Smooth incandescent flash overlay during exit transition
       if (this.exitTransition > 0) {
