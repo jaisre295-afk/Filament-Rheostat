@@ -284,6 +284,11 @@
         const linkedStation = rheostatList.find((s) => (s.id || "A") === nodeId) || null;
         r.drawConveyorBelt(belt, nodeV, this.time, linkedStation);
       }
+      for (const mv of ch.movers || []) {
+        const nodeId = mv.nodeId || "A";
+        const nodeV = nodeId === "B" ? this.player.voltageB : this.player.voltage;
+        r.drawMover(mv, nodeV, this.time);
+      }
       for (const b of ch.bridges) r.drawBridge(b, this.player.voltage, this.time);
       for (const c of ch.coils) r.drawCoil(c, this.player.voltage, this.time);
       for (const g of ch.coolGates) r.drawCoolGate(g, this.player.voltage, this.time);

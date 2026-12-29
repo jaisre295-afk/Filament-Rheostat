@@ -1063,6 +1063,83 @@
       ctx.lineTo(px + 96, py + panelH - 6);
       ctx.stroke();
 
+      // Visible speed zone overlays & multiplier badges along top of belt
+      if (belt.zones && belt.zones.length > 0) {
+        for (const z of belt.zones) {
+          const zx = x + z.x0 * w;
+          const zw = (z.x1 - z.x0) * w;
+          const isBoost = z.mult > 1.1;
+          const isSlow = z.mult < 0.9;
+          ctx.fillStyle = isBoost
+            ? nodeColor(0.18)
+            : isSlow
+            ? "rgba(108, 184, 255, 0.14)"
+            : "rgba(255, 255, 255, 0.05)";
+          ctx.fillRect(zx, y - 4, zw, 4);
+
+          ctx.strokeStyle = "rgba(217, 169, 94, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(zx, y - 4);
+          ctx.lineTo(zx, y + h);
+          ctx.stroke();
+
+          ctx.fillStyle = isBoost ? "#fff0bf" : isSlow ? "#9ed2ff" : "#e8d8b8";
+          ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
+          ctx.textAlign = "center";
+          ctx.fillText(z.label || `${z.mult.toFixed(1)}×`, zx + zw / 2, y - 8);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    drawMover(mv, voltage, time) {
+      const ctx = this.ctx;
+      const isCyan = mv.nodeId === "B";
+      const accent = (a = 1) =>
+        isCyan ? `rgba(77, 224, 214, ${a})` : voltageColor(Math.max(45, voltage), a);
+      const accentHex = isCyan ? COLORS.CYAN_BRIGHT : COLORS.AMBER_BRIGHT;
+      const cx = mv.x + mv.w / 2;
+      const cy = mv.y + mv.h / 2;
+      const isLift = mv.kind === "lift";
+
+      ctx.save();
+      // Guide rail track
+      ctx.strokeStyle = accent(0.32);
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      if (isLift) {
+        ctx.moveTo(cx, mv.minY);
+        ctx.lineTo(cx, mv.maxY + mv.h);
+      } else {
+        ctx.moveTo(mv.minX, cy);
+        ctx.lineTo(mv.maxX + mv.w, cy);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Moving brass platform body
+      ctx.fillStyle = "#221c18";
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(mv.x, mv.y, mv.w, mv.h, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top grip strip
+      ctx.fillStyle = accent(0.85);
+      ctx.fillRect(mv.x + 6, mv.y + 2, mv.w - 12, 4);
+
+      // Node & kind label
+      ctx.fillStyle = accentHex;
+      ctx.font = 'bold 8px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      const tag = `${isLift ? "LIFT" : "SHUTTLE"} · ${isCyan ? "B" : "A"}`;
+      ctx.fillText(tag, cx, mv.y + mv.h - 4);
+
       ctx.restore();
     }
 

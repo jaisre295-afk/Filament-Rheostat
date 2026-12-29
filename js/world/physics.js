@@ -216,6 +216,35 @@
       belt.offset = ((belt.offset || 0) + belt.speed * dt) % 28;
     }
 
+    // Update moving conveyor lifts & horizontal shuttles from their connected rheostat
+    for (const mv of chamber.movers || []) {
+      const m = mv.nodeId === "B" ? metricsB : metricsA;
+      const prevX = mv.x;
+      const prevY = mv.y;
+      const spd = (mv.baseSpeed || 100) * m.speedFactor;
+      if (mv.kind === "lift") {
+        mv.y += (mv.dir || 1) * spd * dt;
+        if (mv.y >= mv.maxY) {
+          mv.y = mv.maxY;
+          mv.dir = -1;
+        } else if (mv.y <= mv.minY) {
+          mv.y = mv.minY;
+          mv.dir = 1;
+        }
+      } else {
+        mv.x += (mv.dir || 1) * spd * dt;
+        if (mv.x >= mv.maxX) {
+          mv.x = mv.maxX;
+          mv.dir = -1;
+        } else if (mv.x <= mv.minX) {
+          mv.x = mv.minX;
+          mv.dir = 1;
+        }
+      }
+      mv.dx = mv.x - prevX;
+      mv.dy = mv.y - prevY;
+    }
+
     // Horizontal movement
     const moveDir = input.getHorizontal();
     const accel = player.onGround ? PHYSICS.MOVE_ACCEL : PHYSICS.AIR_ACCEL;
@@ -267,10 +296,20 @@
     }
     player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + PHYSICS.GRAVITY * gravMult * dt);
 
-    // Build active solid colliders (platforms + conveyors + energized filament bridges)
+    // Build active solid colliders (platforms + conveyors + movers + energized filament bridges)
     const solids = [...chamber.platforms];
     for (const belt of chamber.conveyors || []) {
-      solids.push({ ...belt, isBelt: true, beltSpeed: belt.speed });
+      let zoneMult = 1;
+      if (belt.zones && belt.zones.length > 0) {
+        const pcx = player.x + player.w / 2;
+        const normX = Math.max(0, Math.min(1, (pcx - belt.x) / Math.max(1, belt.w)));
+        const zone = belt.zones.find((z) => normX >= z.x0 && normX <= z.x1);
+        if (zone) zoneMult = zone.mult || 1;
+      }
+      solids.push({ ...belt, isBelt: true, beltSpeed: belt.speed * zoneMult });
+    }
+    for (const mv of chamber.movers || []) {
+      solids.push({ ...mv, isMover: true, moverDx: mv.dx || 0, moverDy: mv.dy || 0 });
     }
     for (const b of chamber.bridges) {
       if (player.voltage >= b.minVoltage) {
@@ -278,8 +317,17 @@
       }
     }
 
-    // Apply conveyor surface carry before player collision check
-    const beltCarry = player.groundedOnBelt ? player.currentBeltSpeed || 0 : 0;
+    // Smoothly blend conveyor belt surface carry when crossing speed zones
+    const targetCarry = player.groundedOnBelt ? player.currentBeltSpeed || 0 : 0;
+    player.smoothBeltCarry =
+      (player.smoothBeltCarry || 0) + (targetCarry - (player.smoothBeltCarry || 0)) * Math.min(1, dt * 10);
+    const beltCarry = player.groundedOnBelt ? player.smoothBeltCarry : 0;
+    const moverCarryX = player.groundedMover ? player.groundedMover.dx || 0 : 0;
+    const moverCarryY = player.groundedMover ? player.groundedMover.dy || 0 : 0;
+    if (player.groundedMover) {
+      player.x += moverCarryX;
+      player.y += moverCarryY;
+    }
 
     // X axis move & resolve (ignore tiny corner grazes so jumps never snag)
     const totalVx = player.vx + beltCarry;
@@ -299,6 +347,7 @@
     player.onGround = false;
     player.groundedOnBelt = false;
     player.currentBeltSpeed = 0;
+    player.groundedMover = null;
     player.y += player.vy * dt;
     for (const s of solids) {
       if (aabbOverlap(player, s)) {
@@ -313,6 +362,8 @@
           if (s.isBelt) {
             player.groundedOnBelt = true;
             player.currentBeltSpeed = s.beltSpeed;
+          } else if (s.isMover) {
+            player.groundedMover = s;
           }
         } else if (player.vy < 0) {
           player.y = s.y + s.h;
