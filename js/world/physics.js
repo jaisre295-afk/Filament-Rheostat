@@ -81,6 +81,76 @@
     };
   }
 
+  function getAnodeState(anode, time) {
+    const safeTime = anode.safeTime || 2.0;
+    const warnTime = anode.warnTime || 1.4;
+    const overheatTime = anode.overheatTime || 1.5;
+    const coolTime = anode.coolTime || 1.6;
+    const total = safeTime + warnTime + overheatTime + coolTime;
+    const cycle = ((time + (anode.offset || 0)) % total + total) % total;
+
+    const SAFE = [116, 178, 168];
+    const WARN = [245, 165, 42];
+    const HOT = [240, 62, 48];
+    const COOL = [96, 182, 245];
+
+    if (cycle < safeTime) {
+      const t = cycle / safeTime;
+      return {
+        phase: "safe",
+        label: "SAFE",
+        heat: 0.12 + t * 0.16,
+        remaining: safeTime - cycle,
+        rgb: SAFE,
+        lethal: false,
+      };
+    }
+
+    if (cycle < safeTime + warnTime) {
+      const local = cycle - safeTime;
+      const t = local / warnTime;
+      return {
+        phase: "warning",
+        label: "HEAT!",
+        heat: 0.28 + t * 0.56,
+        remaining: warnTime - local,
+        rgb: [
+          lerpChannel(WARN[0], HOT[0], t * 0.6),
+          lerpChannel(WARN[1], HOT[1], t * 0.6),
+          lerpChannel(WARN[2], HOT[2], t * 0.6),
+        ],
+        lethal: false,
+      };
+    }
+
+    if (cycle < safeTime + warnTime + overheatTime) {
+      const local = cycle - safeTime - warnTime;
+      return {
+        phase: "overheated",
+        label: "OVERHEAT",
+        heat: 1.0,
+        remaining: overheatTime - local,
+        rgb: HOT,
+        lethal: true,
+      };
+    }
+
+    const local = cycle - safeTime - warnTime - overheatTime;
+    const t = local / coolTime;
+    return {
+      phase: "cooling",
+      label: "COOLING",
+      heat: Math.max(0.12, 0.88 - t * 0.76),
+      remaining: coolTime - local,
+      rgb: [
+        lerpChannel(COOL[0], SAFE[0], t),
+        lerpChannel(COOL[1], SAFE[1], t),
+        lerpChannel(COOL[2], SAFE[2], t),
+      ],
+      lethal: false,
+    };
+  }
+
   function stepPlayer(player, chamber, input, dt, time, callbacks) {
     const { audio, entities } = window.FilamentApp;
 
@@ -291,6 +361,23 @@
       }
     }
 
+    // Glowing Glass Anode Hazards (safe / warning / overheated / cooling)
+    for (const anode of chamber.anodes || []) {
+      const state = getAnodeState(anode, time);
+      if (state.lethal) {
+        const hitBox = {
+          x: anode.x + 2,
+          y: anode.y + 4,
+          w: Math.max(8, anode.w - 4),
+          h: Math.max(12, anode.h - 6),
+        };
+        if (aabbOverlap(player, hitBox)) {
+          callbacks.onReset("ANODE OVERHEATED");
+          return;
+        }
+      }
+    }
+
     // Relay Nodes
     for (const r of chamber.relays) {
       if (!r.activated && player.voltage >= r.minVoltage) {
@@ -337,5 +424,6 @@
     stepPlayer,
     getRheostatMetrics,
     getLaserState,
+    getAnodeState,
   };
 })();

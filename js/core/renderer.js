@@ -543,6 +543,121 @@
       ctx.restore();
     }
 
+    drawAnodeHazard(anode, time) {
+      const ctx = this.ctx;
+      const state = window.FilamentApp.physics.getAnodeState(anode, time);
+      const [r, g, b] = state.rgb;
+      const color = (a = 1) => `rgba(${r}, ${g}, ${b}, ${a})`;
+      const x = anode.x;
+      const y = anode.y;
+      const w = anode.w;
+      const h = anode.h;
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const rad = w * 0.44;
+
+      ctx.save();
+
+      // Outer thermal aura
+      const auraR = w * (state.phase === "overheated" ? 1.85 : 1.25);
+      const pulse =
+        state.phase === "warning"
+          ? 0.55 + 0.45 * Math.abs(Math.sin(time * 13))
+          : state.phase === "overheated"
+          ? 0.8 + 0.2 * Math.sin(time * 22)
+          : 0.7;
+      const aura = ctx.createRadialGradient(cx, cy, 4, cx, cy, auraR);
+      aura.addColorStop(0, color(state.heat * 0.42 * pulse));
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glass anode tube envelope
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 6, w - 8, h - 18, [rad, rad, 8, 8]);
+      ctx.fillStyle = color(0.08 + state.heat * 0.16);
+      ctx.fill();
+      ctx.strokeStyle = color(0.55 + state.heat * 0.4);
+      ctx.lineWidth = state.phase === "overheated" ? 2.4 : 1.6;
+      ctx.stroke();
+
+      // Internal tungsten anode coil
+      ctx.save();
+      ctx.strokeStyle = state.phase === "overheated" ? "#fff2e0" : color(0.65 + state.heat * 0.35);
+      ctx.shadowColor = color(1);
+      ctx.shadowBlur = state.phase === "overheated" ? 22 : state.phase === "warning" ? 14 : 6;
+      ctx.lineWidth = state.phase === "overheated" ? 3.2 : 2.2;
+      ctx.beginPath();
+      const topCoil = y + 20;
+      const botCoil = y + h - 24;
+      const coils = 5;
+      for (let i = 0; i <= coils * 2; i++) {
+        const py = topCoil + ((botCoil - topCoil) * i) / (coils * 2);
+        const px = cx + (i % 2 === 0 ? -w * 0.18 : w * 0.18);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Brass socket base & top cap
+      ctx.fillStyle = "#4f3a1e";
+      ctx.strokeStyle = "#d9a95e";
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(x + 2, y + h - 14, w - 4, 14);
+      ctx.strokeRect(x + 2, y + h - 14, w - 4, 14);
+      ctx.fillRect(cx - 8, y + 1, 16, 6);
+      ctx.strokeRect(cx - 8, y + 1, 16, 6);
+
+      // Rising danger warning icon before overheating
+      if (state.phase === "warning" || state.phase === "overheated") {
+        const wy = y - 28 - (state.phase === "warning" ? Math.abs(Math.sin(time * 9)) * 4 : 0);
+        ctx.fillStyle = color(0.95);
+        ctx.beginPath();
+        ctx.moveTo(cx, wy - 10);
+        ctx.lineTo(cx + 10, wy + 7);
+        ctx.lineTo(cx - 10, wy + 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#160f0c";
+        ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("!", cx, wy + 5);
+      }
+
+      // Diegetic thermal gauge & phase label above tube
+      const gaugeW = 60;
+      const gaugeH = 18;
+      const gx = cx - gaugeW / 2;
+      const gy = y - 16;
+
+      ctx.fillStyle = "rgba(12, 10, 9, 0.88)";
+      ctx.strokeStyle = color(0.75);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(gx, gy, gaugeW, gaugeH, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color(1);
+      ctx.font = 'bold 8px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(`${state.label}`, cx, gy + 9);
+
+      // Thermal bar inside gauge
+      const bx = gx + 5;
+      const by = gy + 12;
+      const bw = gaugeW - 10;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fillRect(bx, by, bw, 3.5);
+      ctx.fillStyle = color(0.95);
+      ctx.fillRect(bx, by, bw * Math.max(0.05, state.heat), 3.5);
+
+      ctx.restore();
+    }
+
     drawRelay(r, time) {
       const ctx = this.ctx;
       ctx.save();

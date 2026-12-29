@@ -203,6 +203,7 @@
       for (const g of ch.coolGates) r.drawCoolGate(g, this.player.voltage, this.time);
       for (const h of ch.hazards) r.drawHazard(h, this.time);
       for (const laser of ch.lasers || []) r.drawLaserBarrier(laser, this.time);
+      for (const anode of ch.anodes || []) r.drawAnodeHazard(anode, this.time);
       for (const rel of ch.relays) r.drawRelay(rel, this.time);
       for (const cell of ch.cells) r.drawCell(cell, this.time);
 

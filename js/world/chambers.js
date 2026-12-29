@@ -16,6 +16,7 @@
    * - coolGates: [{ x, y, w, h, maxVoltage }]
    * - hazards: [{ x, y, w, h, period, offset, duty, alwaysOn }]
    * - lasers: [{ x, y, w, h, openTime, warnTime, lockTime, offset }]
+   * - anodes: [{ x, y, w, h, safeTime, warnTime, overheatTime, coolTime, offset }]
    * - relays: [{ x, y, minVoltage }]
    * - cells: [{ x, y }]
    */
@@ -49,6 +50,9 @@
       ],
       lasers: [
         { x: 960, y: 24, w: 18, h: 396, openTime: 2.4, warnTime: 1.1, lockTime: 1.6, offset: 0 },
+      ],
+      anodes: [
+        { x: 750, y: 404, w: 50, h: 88, safeTime: 2.0, warnTime: 1.4, overheatTime: 1.5, coolTime: 1.6, offset: 0.4 },
       ],
       bridges: [],
       coils: [],
@@ -410,6 +414,7 @@
       coolGates: template.coolGates.map((g) => ({ ...g })),
       hazards: template.hazards.map((h) => ({ ...h })),
       lasers: (template.lasers || []).map((l) => ({ ...l })),
+      anodes: (template.anodes || []).map((a) => ({ ...a })),
       relays: template.relays.map((r) => ({ ...r, activated: false })),
       cells: template.cells.map((c) => ({ ...c, collected: false })),
     };
