@@ -90,6 +90,34 @@
       this.playTone({ freq: pitch, endFreq: pitch * 1.85, duration: 0.15, type: "sine", volume: 0.13 });
     }
 
+    land(intensity = 0.6) {
+      const vol = Math.min(0.18, 0.06 + intensity * 0.1);
+      this.playTone({ freq: 115, endFreq: 48, duration: 0.09, type: "triangle", volume: vol });
+    }
+
+    step() {
+      this.playTone({ freq: 190 + Math.random() * 40, endFreq: 95, duration: 0.04, type: "triangle", volume: 0.045 });
+    }
+
+    dialTick(isCyan = false) {
+      const base = isCyan ? 660 : 480;
+      this.playTone({ freq: base, endFreq: base * 0.72, duration: 0.045, type: "sine", volume: 0.09 });
+    }
+
+    checkpoint() {
+      this.playTone({ freq: 523.25, duration: 0.14, type: "sine", volume: 0.13 });
+      setTimeout(() => {
+        this.playTone({ freq: 659.25, duration: 0.16, type: "triangle", volume: 0.12 });
+      }, 70);
+      setTimeout(() => {
+        this.playTone({ freq: 783.99, duration: 0.24, type: "sine", volume: 0.11 });
+      }, 145);
+    }
+
+    laserWarning() {
+      this.playTone({ freq: 740, endFreq: 520, duration: 0.09, type: "sine", volume: 0.07 });
+    }
+
     coil(power = 1) {
       this.playTone({ freq: 180, endFreq: 680 * power, duration: 0.24, type: "sawtooth", volume: 0.1 });
       this.playTone({ freq: 360, endFreq: 960, duration: 0.18, type: "sine", volume: 0.12 });

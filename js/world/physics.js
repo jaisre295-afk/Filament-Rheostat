@@ -356,6 +356,7 @@
           if (!wasOnGround && player.vy > 200) {
             player.scaleX = 1.22;
             player.scaleY = 0.8;
+            audio.land(Math.min(1, player.vy / 680));
           }
           player.vy = 0;
           player.onGround = true;
@@ -479,7 +480,8 @@
         if (aabbOverlap(player, box)) {
           cp.activated = true;
           player.checkpoint = { x: cp.x - player.w / 2, y: cp.y - player.h - 2 };
-          audio.relay();
+          if (audio.checkpoint) audio.checkpoint();
+          else audio.relay();
           callbacks.onBurst(cp.x, cp.y - 26, COLORS.CYAN_BRIGHT, 14, 150);
           if (callbacks.onCheckpoint) callbacks.onCheckpoint();
         }
