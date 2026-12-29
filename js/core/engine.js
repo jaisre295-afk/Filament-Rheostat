@@ -37,6 +37,7 @@
       this.currentChamber = null;
       this.player = null;
       this.particles = [];
+      this.exitTransition = 0;
       this.saveData = loadSave();
 
       this.loop = this.loop.bind(this);
@@ -144,6 +145,7 @@
       );
       this.particles = [];
       this.chamberTime = 0;
+      this.exitTransition = 0;
       this.scene = SCENES.PLAYING;
 
       menuUI.hide();
@@ -192,8 +194,24 @@
     }
 
     completeChamber() {
-      this.scene = SCENES.COMPLETE;
+      if (this.exitTransition > 0 || this.scene === SCENES.COMPLETE) return;
+      this.exitTransition = 0.01;
       audio.valveOpen();
+      if (this.currentChamber && this.currentChamber.exit) {
+        entities.spawnBurst(
+          this.particles,
+          this.currentChamber.exit.x,
+          this.currentChamber.exit.y - 42,
+          COLORS.CYAN_BRIGHT,
+          26,
+          240
+        );
+      }
+    }
+
+    finalizeChamberComplete() {
+      this.scene = SCENES.COMPLETE;
+      this.exitTransition = 0;
       const id = this.currentChamber.id;
       const cellsCount = this.currentChamber.cells.filter((c) => c.collected).length;
 
@@ -230,15 +248,23 @@
       }
 
       if (this.scene === SCENES.PLAYING && this.currentChamber && this.player) {
-        this.chamberTime += dt;
-        physics.stepPlayer(this.player, this.currentChamber, input, dt, this.time, {
-          onBurst: (x, y, color, count, speed) =>
-            entities.spawnBurst(this.particles, x, y, color, count, speed),
-          onReset: (reason) => this.resetChamber(reason),
-          onComplete: () => this.completeChamber(),
-        });
-        entities.updateParticles(this.particles, dt);
-        hudUI.update(this.currentChamber, this.player, this.chamberTime, dt);
+        if (this.exitTransition > 0) {
+          this.exitTransition += dt;
+          entities.updateParticles(this.particles, dt);
+          if (this.exitTransition >= 0.48) {
+            this.finalizeChamberComplete();
+          }
+        } else {
+          this.chamberTime += dt;
+          physics.stepPlayer(this.player, this.currentChamber, input, dt, this.time, {
+            onBurst: (x, y, color, count, speed) =>
+              entities.spawnBurst(this.particles, x, y, color, count, speed),
+            onReset: (reason) => this.resetChamber(reason),
+            onComplete: () => this.completeChamber(),
+          });
+          entities.updateParticles(this.particles, dt);
+          hudUI.update(this.currentChamber, this.player, this.chamberTime, dt);
+        }
       }
 
       input.clearFrame();
@@ -304,6 +330,15 @@
 
       r.drawPlayer(this.player, this.time);
       r.drawParticles(this.particles);
+
+      // Smooth incandescent flash overlay during exit transition
+      if (this.exitTransition > 0) {
+        const a = Math.min(1, this.exitTransition / 0.48) * 0.42;
+        r.ctx.save();
+        r.ctx.fillStyle = `rgba(164, 250, 243, ${a})`;
+        r.ctx.fillRect(0, 0, CONSTANTS.WIDTH, CONSTANTS.HEIGHT);
+        r.ctx.restore();
+      }
     }
 
     loop(now) {

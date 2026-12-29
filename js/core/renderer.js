@@ -744,53 +744,80 @@
       ctx.save();
       const x = exit.x;
       const y = exit.y;
-      const w = 58;
-      const h = 84;
+      const w = 64;
+      const h = 92;
 
-      // Outer brass arch
-      ctx.fillStyle = "#1a1512";
-      ctx.strokeStyle = unlocked ? COLORS.CYAN : "rgba(217, 169, 94, 0.45)";
+      // Twin side brass vacuum-tube pillars
+      const pillarColor = unlocked ? COLORS.CYAN_BRIGHT : "rgba(217, 169, 94, 0.55)";
+      ctx.fillStyle = "#211914";
+      ctx.strokeStyle = pillarColor;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(x - w / 2 - 10, y - h + 16, 10, h - 16);
+      ctx.strokeRect(x - w / 2 - 10, y - h + 16, 10, h - 16);
+      ctx.fillRect(x + w / 2, y - h + 16, 10, h - 16);
+      ctx.strokeRect(x + w / 2, y - h + 16, 10, h - 16);
+
+      // Outer brass vacuum-tube arch
+      ctx.fillStyle = "#181310";
+      ctx.strokeStyle = unlocked ? COLORS.CYAN : "rgba(217, 169, 94, 0.5)";
       ctx.lineWidth = unlocked ? 3 : 2;
       ctx.beginPath();
-      ctx.roundRect(x - w / 2, y - h, w, h, [28, 28, 4, 4]);
+      ctx.roundRect(x - w / 2, y - h, w, h, [32, 32, 4, 4]);
       ctx.fill();
       ctx.stroke();
 
+      // Clear illuminated EXIT sign plaque above gate
+      ctx.fillStyle = "rgba(12, 10, 9, 0.9)";
+      ctx.strokeStyle = unlocked ? COLORS.CYAN_BRIGHT : "rgba(224, 83, 72, 0.65)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x - 28, y - h - 22, 56, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = unlocked ? COLORS.CYAN_BRIGHT : "#ff9b93";
+      ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(unlocked ? "EXIT OPEN" : "LOCKED", x, y - h - 11);
+
       // Inner portal glow
       if (unlocked) {
-        const g = ctx.createRadialGradient(x, y - h * 0.45, 4, x, y - h * 0.45, 34);
-        g.addColorStop(0, "rgba(164, 250, 243, 0.92)");
-        g.addColorStop(0.5, "rgba(77, 224, 214, 0.42)");
-        g.addColorStop(1, "rgba(77, 224, 214, 0.04)");
+        const pulse = 0.85 + 0.15 * Math.sin(time * 4.5);
+        const g = ctx.createRadialGradient(x, y - h * 0.45, 4, x, y - h * 0.45, 38);
+        g.addColorStop(0, `rgba(164, 250, 243, ${0.95 * pulse})`);
+        g.addColorStop(0.5, `rgba(77, 224, 214, ${0.46 * pulse})`);
+        g.addColorStop(1, "rgba(77, 224, 214, 0.05)");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.roundRect(x - w / 2 + 6, y - h + 6, w - 12, h - 10, [22, 22, 2, 2]);
+        ctx.roundRect(x - w / 2 + 6, y - h + 6, w - 12, h - 10, [26, 26, 2, 2]);
         ctx.fill();
 
-        // Spinning valve wheel hint
+        // Smooth spinning brass valve wheel inside open gate
+        ctx.save();
         ctx.strokeStyle = COLORS.CYAN_BRIGHT;
         ctx.lineWidth = 2;
         ctx.translate(x, y - h * 0.48);
-        ctx.rotate(time * 1.8);
+        ctx.rotate(time * 1.9);
         ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
-        ctx.moveTo(-14, 0);
-        ctx.lineTo(14, 0);
-        ctx.moveTo(0, -14);
-        ctx.lineTo(0, 14);
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.moveTo(-15, 0);
+        ctx.lineTo(15, 0);
+        ctx.moveTo(0, -15);
+        ctx.lineTo(0, 15);
         ctx.stroke();
+        ctx.restore();
       } else {
-        ctx.fillStyle = "rgba(224, 83, 72, 0.16)";
+        ctx.fillStyle = "rgba(224, 83, 72, 0.18)";
         ctx.beginPath();
-        ctx.roundRect(x - w / 2 + 8, y - h + 8, w - 16, h - 12, [20, 20, 2, 2]);
+        ctx.roundRect(x - w / 2 + 8, y - h + 8, w - 16, h - 12, [24, 24, 2, 2]);
         ctx.fill();
         ctx.strokeStyle = "rgba(217, 169, 94, 0.35)";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(x - 12, y - h * 0.56);
-        ctx.lineTo(x + 12, y - h * 0.32);
-        ctx.moveTo(x + 12, y - h * 0.56);
-        ctx.lineTo(x - 12, y - h * 0.32);
+        ctx.moveTo(x - 13, y - h * 0.56);
+        ctx.lineTo(x + 13, y - h * 0.32);
+        ctx.moveTo(x + 13, y - h * 0.56);
+        ctx.lineTo(x - 13, y - h * 0.32);
         ctx.stroke();
       }
       ctx.restore();
