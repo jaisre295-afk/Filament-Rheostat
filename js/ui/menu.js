@@ -12,6 +12,9 @@
     constructor() {
       this.menuEl = document.getElementById("mainMenu");
       this.chamberDrawer = document.getElementById("chamberDrawer");
+      this.suitBayDrawer = document.getElementById("suitBayDrawer");
+      this.suitBayGrid = document.getElementById("suitBayGrid");
+      this.skinProgressPill = document.getElementById("skinProgressPill");
       this.controlsDrawer = document.getElementById("controlsDrawer");
       this.chamberGrid = document.getElementById("chamberGrid");
       this.progressPill = document.getElementById("chamberProgressPill");
@@ -25,6 +28,9 @@
       this.engine = engine;
       this.menuEl = document.getElementById("mainMenu");
       this.chamberDrawer = document.getElementById("chamberDrawer");
+      this.suitBayDrawer = document.getElementById("suitBayDrawer");
+      this.suitBayGrid = document.getElementById("suitBayGrid");
+      this.skinProgressPill = document.getElementById("skinProgressPill");
       this.controlsDrawer = document.getElementById("controlsDrawer");
       this.chamberGrid = document.getElementById("chamberGrid");
       this.progressPill = document.getElementById("chamberProgressPill");
@@ -46,8 +52,29 @@
         audio.click();
         this.renderChamberGrid();
         this.controlsDrawer.hidden = true;
+        if (this.suitBayDrawer) this.suitBayDrawer.hidden = true;
         this.chamberDrawer.hidden = false;
       });
+
+      const suitBayBtn = document.getElementById("btnSuitBay");
+      if (suitBayBtn) {
+        suitBayBtn.addEventListener("click", () => {
+          audio.unlock();
+          audio.click();
+          this.renderSuitBay();
+          this.controlsDrawer.hidden = true;
+          this.chamberDrawer.hidden = true;
+          if (this.suitBayDrawer) this.suitBayDrawer.hidden = false;
+        });
+      }
+
+      const closeSuitBayBtn = document.getElementById("btnCloseSuitBay");
+      if (closeSuitBayBtn) {
+        closeSuitBayBtn.addEventListener("click", () => {
+          audio.click();
+          if (this.suitBayDrawer) this.suitBayDrawer.hidden = true;
+        });
+      }
 
       document.getElementById("btnCloseChambers").addEventListener("click", () => {
         audio.click();
@@ -105,6 +132,62 @@
     hideDrawers() {
       this.chamberDrawer.hidden = true;
       this.controlsDrawer.hidden = true;
+      if (this.suitBayDrawer) this.suitBayDrawer.hidden = true;
+    }
+
+    renderSuitBay() {
+      if (!this.suitBayGrid || !window.FilamentApp.SKINS) return;
+      const save = this.engine.saveData;
+      const { isSkinUnlocked, getSkinRarity, RARITY_COLORS } = window.FilamentApp.skins;
+      this.suitBayGrid.innerHTML = "";
+
+      window.FilamentApp.SKINS.forEach((skin) => {
+        const unlocked = isSkinUnlocked(skin, save);
+        const equipped = (save.selectedSkin || "classic") === skin.id;
+        const rarity = getSkinRarity(skin);
+        const rColor = RARITY_COLORS[rarity] || "#d9a95e";
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `chamber-card${equipped ? " is-cleared" : ""}`;
+        card.disabled = !unlocked;
+        card.style.borderColor = equipped ? skin.glow : unlocked ? "rgba(217,169,94,0.34)" : undefined;
+
+        card.innerHTML = `
+          <div class="chamber-card-top">
+            <span style="color:${rColor};font-size:0.8em;letter-spacing:0.12em;">${rarity}</span>
+            <span style="width:12px;height:12px;border-radius:50%;background:${skin.glow};box-shadow:0 0 8px ${skin.glow};display:inline-block;"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:18px;height:26px;border-radius:6px 6px 3px 3px;background:${skin.coat};border:2px solid ${skin.helmetStroke};box-shadow:inset 0 -6px 0 ${skin.boot};display:inline-block;flex-shrink:0;"></span>
+            <div>
+              <div class="chamber-card-title">${skin.name}</div>
+              <div class="chamber-card-tag" style="color:${rColor};">${unlocked ? "COSMETIC" : skin.unlockText}</div>
+            </div>
+          </div>
+          <div class="chamber-card-meta">
+            <span>${equipped ? "EQUIPPED" : unlocked ? "CLICK TO EQUIP" : "LOCKED"}</span>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          if (!unlocked) return;
+          window.FilamentApp.audio.unlock();
+          window.FilamentApp.audio.click();
+          save.selectedSkin = skin.id;
+          try {
+            localStorage.setItem(window.FilamentApp.CONSTANTS.STORAGE_KEY, JSON.stringify(save));
+          } catch (_) {}
+          this.renderSuitBay();
+        });
+
+        this.suitBayGrid.appendChild(card);
+      });
+
+      if (this.skinProgressPill) {
+        const count = window.FilamentApp.SKINS.filter((s) => isSkinUnlocked(s, save)).length;
+        this.skinProgressPill.textContent = `${count} / ${window.FilamentApp.SKINS.length}`;
+      }
     }
 
     refreshSummary() {

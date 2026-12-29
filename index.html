@@ -87,6 +87,10 @@
                 <span>CHAMBER SELECT</span>
                 <span class="pill-count" id="chamberProgressPill">0 / 100</span>
               </button>
+              <button class="btn-brass btn-secondary" id="btnSuitBay" type="button">
+                <span>SUIT BAY</span>
+                <span class="pill-count" id="skinProgressPill">1 / 14</span>
+              </button>
               <button class="btn-brass btn-secondary" id="btnControls" type="button">
                 <span>SCHEMATICS</span>
               </button>
@@ -120,6 +124,18 @@
             </div>
           </div>
           <div class="chamber-grid" id="chamberGrid"></div>
+        </div>
+
+        <!-- Suit Bay Gallery Modal (14 Cosmetic Outfits) -->
+        <div class="lab-drawer" id="suitBayDrawer" hidden>
+          <div class="drawer-header">
+            <div>
+              <p class="eyebrow-tag">COSMETIC WARDROBE</p>
+              <h2>SUIT BAY GALLERY (14 OUTFITS)</h2>
+            </div>
+            <button class="btn-brass btn-small" id="btnCloseSuitBay" type="button">BACK</button>
+          </div>
+          <div class="chamber-grid" id="suitBayGrid"></div>
         </div>
 
         <!-- Schematics / Controls Modal -->

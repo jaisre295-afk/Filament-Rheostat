@@ -148,10 +148,27 @@
     return SKINS.find((s) => s.id === id) || SKINS[0];
   }
 
+  const RARITY_COLORS = {
+    COMMON: "#b9a78e",
+    RARE: "#4de0d6",
+    EPIC: "#ffbe5c",
+    LEGENDARY: "#ffd47e",
+  };
+
+  function getSkinRarity(skin) {
+    if (!skin || !skin.req || skin.req.type === "always") return "COMMON";
+    if (skin.req.value >= 50) return "LEGENDARY";
+    if (skin.req.value >= 15) return "EPIC";
+    if (skin.req.value >= 5) return "RARE";
+    return "COMMON";
+  }
+
   window.FilamentApp.SKINS = SKINS;
   window.FilamentApp.skins = {
     isSkinUnlocked,
     getSkinById,
     getTotalCells,
+    getSkinRarity,
+    RARITY_COLORS,
   };
 })();
