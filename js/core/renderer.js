@@ -60,16 +60,31 @@
       const ctx = this.ctx;
       const voltageGlow = opts.voltageGlow ?? 0.5;
       const pointer = opts.pointer ?? { x: 0.5, y: 0.5 };
+      const theme = opts.theme || {
+        bgTop: "#080a0f",
+        bgMid: "#110f0e",
+        bgBot: "#18120e",
+        halo: "240, 141, 46",
+        accent: "#f08d2e",
+        grid: "217, 169, 94",
+        deco: "triode",
+      };
 
-      // Deep gunmetal-to-walnut gradient
+      // Deep brushed-gunmetal-to-walnut gradient unique per chamber
       const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
-      bg.addColorStop(0, "#080a0f");
-      bg.addColorStop(0.55, "#110f0e");
-      bg.addColorStop(1, "#18120e");
+      bg.addColorStop(0, theme.bgTop);
+      bg.addColorStop(0.55, theme.bgMid);
+      bg.addColorStop(1, theme.bgBot);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // Warm overhead lab halo
+      // Subtle brushed gunmetal horizontal grain
+      ctx.fillStyle = "rgba(255, 248, 232, 0.015)";
+      for (let y = 0; y < HEIGHT; y += 6) {
+        ctx.fillRect(0, y, WIDTH, 1);
+      }
+
+      // Warm overhead lab halo colored by chamber theme
       const halo = ctx.createRadialGradient(
         WIDTH * (0.45 + (pointer.x - 0.5) * 0.14),
         HEIGHT * 0.32,
@@ -78,15 +93,15 @@
         HEIGHT * 0.45,
         WIDTH * 0.65
       );
-      halo.addColorStop(0, `rgba(240, 141, 46, ${0.09 + voltageGlow * 0.08})`);
-      halo.addColorStop(0.55, "rgba(180, 95, 32, 0.035)");
+      halo.addColorStop(0, `rgba(${theme.halo}, ${0.09 + voltageGlow * 0.09})`);
+      halo.addColorStop(0.55, `rgba(${theme.halo}, 0.03)`);
       halo.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
       // Subtle architectural blueprint grid
       ctx.save();
-      ctx.strokeStyle = "rgba(217, 169, 94, 0.045)";
+      ctx.strokeStyle = `rgba(${theme.grid}, 0.055)`;
       ctx.lineWidth = 1;
       for (let x = 0; x <= WIDTH; x += 64) {
         ctx.beginPath();
@@ -102,9 +117,9 @@
       }
       ctx.restore();
 
-      // Parallax background copper busbars
+      // Parallax background brass & copper busbars
       ctx.save();
-      ctx.strokeStyle = "rgba(156, 114, 56, 0.12)";
+      ctx.strokeStyle = `rgba(${theme.grid}, 0.14)`;
       ctx.lineWidth = 6;
       for (let i = 0; i < 3; i++) {
         const y = 130 + i * 210;
@@ -112,6 +127,13 @@
         ctx.moveTo(0, y);
         ctx.lineTo(WIDTH, y);
         ctx.stroke();
+      }
+      // Subtle industrial brass rivets along upper busbar
+      ctx.fillStyle = `rgba(${theme.grid}, 0.24)`;
+      for (let rx = 32; rx < WIDTH; rx += 96) {
+        ctx.beginPath();
+        ctx.arc(rx, 130, 2.2, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
 

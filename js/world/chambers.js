@@ -457,10 +457,24 @@
     },
   ];
 
+  const CHAMBER_THEMES = {
+    1: { bgTop: "#090b10", bgMid: "#12100f", bgBot: "#1b1410", halo: "240,141,46", accent: "#f0a03a", grid: "217,169,94", deco: "triode" },
+    2: { bgTop: "#0b0a0e", bgMid: "#161111", bgBot: "#24160e", halo: "255,158,64", accent: "#ffbe5c", grid: "235,175,105", deco: "filament" },
+    3: { bgTop: "#070c10", bgMid: "#0e1518", bgBot: "#161c1d", halo: "77,224,214", accent: "#4de0d6", grid: "100,210,200", deco: "coil" },
+    4: { bgTop: "#060b12", bgMid: "#0d1620", bgBot: "#131d26", halo: "96,178,245", accent: "#6cb8ff", grid: "120,185,235", deco: "cryo" },
+    5: { bgTop: "#0b0c0f", bgMid: "#151411", bgBot: "#1f1b14", halo: "217,188,94", accent: "#e8c86a", grid: "217,188,94", deco: "relay" },
+    6: { bgTop: "#0d080a", bgMid: "#1a1012", bgBot: "#241315", halo: "230,90,72", accent: "#e05348", grid: "225,115,100", deco: "arc" },
+    7: { bgTop: "#080b10", bgMid: "#141316", bgBot: "#1f1812", halo: "240,141,46", accent: "#74c7ff", grid: "175,180,210", deco: "dual" },
+    8: { bgTop: "#0a0a0c", bgMid: "#141418", bgBot: "#1c1714", halo: "255,190,92", accent: "#d9a95e", grid: "200,170,120", deco: "pentode" },
+    9: { bgTop: "#080e0d", bgMid: "#101a18", bgBot: "#151f1a", halo: "92,224,178", accent: "#5ce0b2", grid: "105,210,175", deco: "busbar" },
+    10: { bgTop: "#0d0908", bgMid: "#1a1210", bgBot: "#281912", halo: "255,204,110", accent: "#ffd47e", grid: "240,195,120", deco: "crown" },
+  };
+
   function cloneChamber(id) {
     const template = CHAMBERS.find((c) => c.id === id) || CHAMBERS[0];
     return {
       ...template,
+      theme: CHAMBER_THEMES[template.id] || CHAMBER_THEMES[1],
       rheostat: template.rheostat ? { ...template.rheostat } : null,
       rheostats: (template.rheostats || []).map((r) => ({ ...r })),
       platforms: template.platforms.map((p) => ({ ...p })),

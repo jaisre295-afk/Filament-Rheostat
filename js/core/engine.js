@@ -256,13 +256,14 @@
       }
 
       const vGlow = this.player ? this.player.voltage / 100 : 0.5;
+      const ch = this.currentChamber;
       r.drawLabBackground(this.time, {
         menuMode: false,
         voltageGlow: vGlow,
         pointer: input.pointer,
+        theme: ch ? ch.theme : null,
       });
 
-      const ch = this.currentChamber;
       if (!ch) return;
 
       for (const p of ch.platforms) r.drawPlatform(p);
