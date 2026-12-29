@@ -8,6 +8,9 @@
       this.humGain = null;
       this.humOsc = null;
       this.masterGain = null;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      this.musicTier = 1;
     }
 
     unlock() {
@@ -19,10 +22,77 @@
         this.masterGain.gain.value = this.enabled ? 0.35 : 0;
         this.masterGain.connect(this.ctx.destination);
         this.startAmbientHum();
+        this.startMusicLoop();
       }
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
       }
+    }
+
+    setMusicTier(tier) {
+      this.musicTier = Math.max(1, Math.min(3, tier || 1));
+    }
+
+    startMusicLoop() {
+      if (this.musicTimer) return;
+      const bassNotes = [55, 55, 65.41, 49, 55, 73.42, 65.41, 49];
+      const arpNotes = [220, 261.63, 329.63, 392, 440, 392, 329.63, 261.63];
+
+      const tick = () => {
+        if (!this.enabled || !this.ctx || !this.masterGain) return;
+        if (this.ctx.state !== "running") return;
+
+        const step = this.musicStep % 8;
+        const tier = this.musicTier;
+        const bass = bassNotes[step];
+        const arp = arpNotes[(step + (tier - 1) * 2) % arpNotes.length];
+
+        // Synth bass pulse (all tiers)
+        this.playTone({
+          freq: bass * (tier === 3 ? 1.122 : 1),
+          endFreq: bass * 0.96,
+          duration: 0.22,
+          type: tier >= 2 ? "sawtooth" : "triangle",
+          volume: 0.055,
+          attack: 0.01,
+        });
+
+        // Crystalline scientific synth arpeggio (all tiers)
+        this.playTone({
+          freq: arp * (tier === 3 ? 1.25 : 1),
+          duration: 0.14,
+          type: "sine",
+          volume: 0.032,
+          attack: 0.01,
+        });
+
+        // Tier 2 & 3: kick drum on even beats
+        if (tier >= 2 && step % 2 === 0) {
+          this.playTone({
+            freq: 140,
+            endFreq: 42,
+            duration: 0.11,
+            type: "sine",
+            volume: 0.075,
+            attack: 0.004,
+          });
+        }
+
+        // Tier 3: energetic high-register lead shimmer
+        if (tier >= 3 && step % 2 === 1) {
+          this.playTone({
+            freq: arp * 2,
+            duration: 0.1,
+            type: "triangle",
+            volume: 0.025,
+            attack: 0.008,
+          });
+        }
+
+        this.musicStep++;
+      };
+
+      this.musicTimer = setInterval(tick, 240);
     }
 
     startAmbientHum() {

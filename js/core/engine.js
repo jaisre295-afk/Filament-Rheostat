@@ -155,6 +155,10 @@
       this.failureReason = "";
       this.scene = SCENES.PLAYING;
 
+      // Progressive 3-tier soundtrack across chambers
+      const tier = id <= 3 ? 1 : id <= 7 ? 2 : 3;
+      if (audio.setMusicTier) audio.setMusicTier(tier);
+
       menuUI.hide();
       hudUI.hidePause();
       hudUI.hideComplete();
