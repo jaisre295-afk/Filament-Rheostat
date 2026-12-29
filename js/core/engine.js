@@ -46,11 +46,85 @@
       this.renderer.resize();
       window.addEventListener("resize", () => this.renderer.resize());
       input.attach(document.getElementById("viewportFrame"));
+      this.renderer.canvas.addEventListener("pointerdown", (e) => this.handleCanvasClick(e));
       menuUI.init(this);
       hudUI.init(this);
 
       this.lastFrame = performance.now();
       requestAnimationFrame(this.loop);
+    }
+
+    getRheostatButtonRects(station) {
+      const btnW = 28;
+      const btnH = 26;
+      const topY = station.y - (station.h || 64) + 18;
+      return {
+        minus: { x: station.x - btnW - 8, y: topY, w: btnW, h: btnH },
+        plus: { x: station.x + (station.w || 120) + 8, y: topY, w: btnW, h: btnH },
+      };
+    }
+
+    handleCanvasClick(e) {
+      if (this.scene !== SCENES.PLAYING || !this.currentChamber || !this.player) return;
+      const rect = this.renderer.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const lx = ((e.clientX - rect.left) / rect.width) * CONSTANTS.WIDTH;
+      const ly = ((e.clientY - rect.top) / rect.height) * CONSTANTS.HEIGHT;
+
+      const list = this.currentChamber.rheostats && this.currentChamber.rheostats.length > 0
+        ? this.currentChamber.rheostats
+        : this.currentChamber.rheostat
+        ? [this.currentChamber.rheostat]
+        : [];
+      if (list.length === 0) return;
+
+      const hit = (r) => lx >= r.x && lx <= r.x + r.w && ly >= r.y && ly <= r.y + r.h;
+
+      // First check - / + buttons beside the currently selected rheostat
+      const selected = list.find((s) => (s.id || "A") === (this.player.selectedRheostatId || "A"));
+      if (selected) {
+        const btns = this.getRheostatButtonRects(selected);
+        const step = 10; // ~11-12 ohms per click
+        const isB = selected.id === "B";
+        if (hit(btns.minus)) {
+          // Decrease resistance -> increase voltage/speed
+          if (isB) {
+            this.player.savedVoltageB = Math.min(100, this.player.savedVoltageB + step);
+          } else {
+            this.player.savedVoltage = Math.min(100, this.player.savedVoltage + step);
+          }
+          audio.unlock();
+          audio.click();
+          return;
+        }
+        if (hit(btns.plus)) {
+          // Increase resistance -> decrease voltage/speed
+          if (isB) {
+            this.player.savedVoltageB = Math.max(0, this.player.savedVoltageB - step);
+          } else {
+            this.player.savedVoltage = Math.max(0, this.player.savedVoltage - step);
+          }
+          audio.unlock();
+          audio.click();
+          return;
+        }
+      }
+
+      // Otherwise check if the player clicked directly on a rheostat station to select it
+      for (const station of list) {
+        const box = {
+          x: station.x - 4,
+          y: station.y - (station.h || 64) - 14,
+          w: (station.w || 120) + 8,
+          h: (station.h || 64) + 18,
+        };
+        if (hit(box)) {
+          this.player.selectedRheostatId = station.id || "A";
+          audio.unlock();
+          audio.click();
+          return;
+        }
+      }
     }
 
     openMenu(openChambers = false) {
@@ -198,8 +272,11 @@
         ? [ch.rheostat]
         : [];
       for (const station of rheostatList) {
-        const nodeV = station.id === "B" ? this.player.voltageB : this.player.voltage;
-        r.drawRheostatStation(station, nodeV, this.time);
+        const nodeId = station.id || "A";
+        const nodeV = nodeId === "B" ? this.player.voltageB : this.player.voltage;
+        const isSelected = nodeId === (this.player.selectedRheostatId || "A");
+        const btns = this.getRheostatButtonRects(station);
+        r.drawRheostatStation(station, nodeV, this.time, isSelected, btns);
       }
       for (const belt of ch.conveyors || []) {
         const nodeId = belt.nodeId || "A";

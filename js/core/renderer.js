@@ -774,7 +774,7 @@
       ctx.restore();
     }
 
-    drawRheostatStation(station, voltage, time) {
+    drawRheostatStation(station, voltage, time, isSelected = false, buttons = null) {
       const ctx = this.ctx;
       const isCyan = station.color === "cyan" || station.id === "B";
       const accent = (a = 1) =>
@@ -793,6 +793,17 @@
       const wiperX = x + 16 + norm * (w - 32);
 
       ctx.save();
+      // Active selection outline when clicked
+      if (isSelected) {
+        ctx.strokeStyle = accent(0.72);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.roundRect(x - 5, topY - 15, w + 10, h + 18, 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       // Warm tungsten or cyan glow aura radiating from coil
       const aura = ctx.createRadialGradient(x + w / 2, topY + 22, 10, x + w / 2, topY + 22, 95);
       aura.addColorStop(0, accent(0.16 + norm * 0.24));
@@ -873,6 +884,35 @@
       ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
       ctx.textAlign = "center";
       ctx.fillText(`${nodeLabel} · ${resistanceOhms}Ω`, x + w / 2, baseY - 8);
+
+      // Interactive - / + resistance buttons beside the selected rheostat
+      if (isSelected && buttons) {
+        const drawStepBtn = (rect, symbol) => {
+          ctx.fillStyle = "rgba(18, 15, 13, 0.94)";
+          ctx.strokeStyle = accentHex;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = accentHex;
+          ctx.font = 'bold 16px "Cascadia Code", Consolas, monospace';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(symbol, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
+          ctx.textBaseline = "alphabetic";
+        };
+        drawStepBtn(buttons.minus, "−");
+        drawStepBtn(buttons.plus, "+");
+
+        // Tiny sub-labels under buttons
+        ctx.fillStyle = "rgba(217, 169, 94, 0.78)";
+        ctx.font = 'bold 7px "Cascadia Code", Consolas, monospace';
+        ctx.fillText("Ω", buttons.minus.x + buttons.minus.w / 2, buttons.minus.y + buttons.minus.h + 9);
+        ctx.fillText("Ω", buttons.plus.x + buttons.plus.w / 2, buttons.plus.y + buttons.plus.h + 9);
+      }
+
       ctx.restore();
     }
 

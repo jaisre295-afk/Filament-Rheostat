@@ -20,6 +20,7 @@
       savedVoltage: startVoltage ?? PLAYER.BASE_VOLTAGE,
       voltageB: 45,
       savedVoltageB: 45,
+      selectedRheostatId: "A",
       scaleX: 1,
       scaleY: 1,
       trail: [],
