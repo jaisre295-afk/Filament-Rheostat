@@ -35,18 +35,22 @@
       tag: "Scientist · Rheostat · Belt",
       difficulty: 1,
       startVoltage: 60,
-      hint: "A / D: Walk · SPACE: Jump · Q / E (or 1/2/3): Tune Tungsten Rheostat Resistance & Conveyor Speed.",
-      spawn: { x: 105, y: 580 },
+      hint: "NODE A (Amber): Q/E · NODE B (Cyan): Z/C · Each rheostat drives only its own conveyor belt.",
+      spawn: { x: 85, y: 580 },
       exit: { x: 1140, y: 420 },
-      rheostat: { x: 230, y: 636, w: 120, h: 64 },
+      rheostats: [
+        { id: "A", label: "NODE A", color: "amber", x: 195, y: 636, w: 116, h: 62 },
+        { id: "B", label: "NODE B", color: "cyan", x: 960, y: 420, w: 116, h: 62 },
+      ],
       platforms: [
         ...ROOM_SHELL,
-        { x: 24, y: 636, w: 360, h: 84 },
+        { x: 24, y: 636, w: 320, h: 84 },
         { x: 890, y: 420, w: 366, h: 300 },
-        { x: 700, y: 492, w: 150, h: 28 },
+        { x: 690, y: 492, w: 160, h: 28 },
       ],
       conveyors: [
-        { x: 396, y: 562, w: 290, h: 30, direction: 1, maxSpeed: 230 },
+        { nodeId: "A", x: 360, y: 562, w: 285, h: 30, direction: 1, maxSpeed: 230 },
+        { nodeId: "B", x: 660, y: 390, w: 210, h: 26, direction: 1, maxSpeed: 240 },
       ],
       lasers: [
         { x: 960, y: 24, w: 18, h: 396, openTime: 2.4, warnTime: 1.1, lockTime: 1.6, offset: 0 },
@@ -407,6 +411,7 @@
     return {
       ...template,
       rheostat: template.rheostat ? { ...template.rheostat } : null,
+      rheostats: (template.rheostats || []).map((r) => ({ ...r })),
       platforms: template.platforms.map((p) => ({ ...p })),
       conveyors: (template.conveyors || []).map((c) => ({ ...c, offset: 0, speed: 0 })),
       bridges: template.bridges.map((b) => ({ ...b })),

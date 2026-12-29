@@ -182,15 +182,37 @@
       audio.click();
     }
 
+    // Independent Node B (Cyan) rheostat control: Z / C or 4 / 5 / 6
+    const dialDirB = input.getDialDeltaB ? input.getDialDeltaB() : 0;
+    if (dialDirB !== 0) {
+      player.savedVoltageB = Math.max(
+        PLAYER.MIN_VOLTAGE,
+        Math.min(PLAYER.MAX_VOLTAGE, player.savedVoltageB + dialDirB * PLAYER.DIAL_RATE * dt)
+      );
+    }
+    if (input.consumePress("Digit4")) {
+      player.savedVoltageB = PLAYER.LOW_SNAP;
+      audio.click();
+    } else if (input.consumePress("Digit5")) {
+      player.savedVoltageB = PLAYER.MID_SNAP;
+      audio.click();
+    } else if (input.consumePress("Digit6")) {
+      player.savedVoltageB = PLAYER.HIGH_SNAP;
+      audio.click();
+    }
+
     const targetVoltage = input.isOverdriveHeld() ? 100 : player.savedVoltage;
     player.voltage += (targetVoltage - player.voltage) * Math.min(1, dt * 18);
+    player.voltageB += (player.savedVoltageB - player.voltageB) * Math.min(1, dt * 18);
     audio.setVoltageHum(player.voltage);
 
-    const { speedFactor } = getRheostatMetrics(player.voltage);
+    const metricsA = getRheostatMetrics(player.voltage);
+    const metricsB = getRheostatMetrics(player.voltageB);
 
-    // Update conveyor belts from live rheostat resistance/current
+    // Update each conveyor belt strictly from its own connected rheostat node
     for (const belt of chamber.conveyors || []) {
-      belt.speed = (belt.maxSpeed || 220) * speedFactor * (belt.direction || 1);
+      const m = belt.nodeId === "B" ? metricsB : metricsA;
+      belt.speed = (belt.maxSpeed || 220) * m.speedFactor * (belt.direction || 1);
       belt.offset = ((belt.offset || 0) + belt.speed * dt) % 28;
     }
 

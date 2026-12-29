@@ -776,6 +776,13 @@
 
     drawRheostatStation(station, voltage, time) {
       const ctx = this.ctx;
+      const isCyan = station.color === "cyan" || station.id === "B";
+      const accent = (a = 1) =>
+        isCyan ? `rgba(77, 224, 214, ${a})` : voltageColor(Math.max(40, voltage), a);
+      const accentHex = isCyan ? COLORS.CYAN_BRIGHT : COLORS.AMBER_BRIGHT;
+      const accentGlow = isCyan ? COLORS.CYAN : COLORS.AMBER_BRIGHT;
+      const nodeLabel = station.label || (isCyan ? "NODE B" : "NODE A");
+
       const norm = Math.max(0, Math.min(1, voltage / 100));
       const resistanceOhms = Math.round(120 - norm * 108);
       const x = station.x;
@@ -786,9 +793,9 @@
       const wiperX = x + 16 + norm * (w - 32);
 
       ctx.save();
-      // Warm tungsten glow aura radiating from coil
+      // Warm tungsten or cyan glow aura radiating from coil
       const aura = ctx.createRadialGradient(x + w / 2, topY + 22, 10, x + w / 2, topY + 22, 95);
-      aura.addColorStop(0, voltageColor(voltage, 0.16 + norm * 0.24));
+      aura.addColorStop(0, accent(0.16 + norm * 0.24));
       aura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
@@ -797,7 +804,7 @@
 
       // Cast-iron pedestal legs
       ctx.fillStyle = "#221b17";
-      ctx.strokeStyle = "rgba(217, 169, 94, 0.45)";
+      ctx.strokeStyle = isCyan ? "rgba(77, 224, 214, 0.55)" : "rgba(217, 169, 94, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.fillRect(x, topY + 14, 14, h - 14);
       ctx.fillRect(x + w - 14, topY + 14, 14, h - 14);
@@ -810,16 +817,16 @@
       ctx.strokeStyle = "rgba(240, 210, 165, 0.25)";
       ctx.strokeRect(x + 12, topY + 20, w - 24, 24);
 
-      // Tungsten-glow wound resistance coil
+      // Wound resistance coil
       const coils = 16;
       const activeCoilEnd = wiperX;
       for (let i = 0; i < coils; i++) {
         const cx = x + 16 + ((w - 32) * i) / (coils - 1);
         const energized = cx <= activeCoilEnd + 2;
         ctx.strokeStyle = energized
-          ? voltageColor(Math.max(40, voltage), 0.92 + Math.sin(time * 8 + i) * 0.08)
+          ? accent(0.92 + Math.sin(time * 8 + i) * 0.08)
           : "rgba(110, 86, 62, 0.55)";
-        ctx.shadowColor = energized ? COLORS.AMBER_BRIGHT : "transparent";
+        ctx.shadowColor = energized ? accentGlow : "transparent";
         ctx.shadowBlur = energized ? 10 : 0;
         ctx.lineWidth = energized ? 2.6 : 1.8;
         ctx.beginPath();
@@ -846,31 +853,35 @@
 
       // Ceramic bakelite knob handle
       ctx.fillStyle = "#1b1411";
-      ctx.strokeStyle = COLORS.AMBER_BRIGHT;
+      ctx.strokeStyle = accentHex;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(wiperX - 6, topY - 12, 12, 9, 3);
       ctx.fill();
       ctx.stroke();
 
-      // Brass plaque reading live resistance
-      ctx.fillStyle = "rgba(14, 12, 10, 0.88)";
-      ctx.strokeStyle = "rgba(217, 169, 94, 0.5)";
+      // Brass plaque reading node label + live resistance
+      ctx.fillStyle = "rgba(14, 12, 10, 0.9)";
+      ctx.strokeStyle = isCyan ? "rgba(77, 224, 214, 0.65)" : "rgba(217, 169, 94, 0.55)";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(x + 10, baseY - 19, w - 20, 16, 3);
+      ctx.roundRect(x + 6, baseY - 19, w - 12, 16, 3);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = COLORS.AMBER_BRIGHT;
-      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = accentHex;
+      ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
       ctx.textAlign = "center";
-      ctx.fillText(`R: ${resistanceOhms} Ω`, x + w / 2, baseY - 7);
+      ctx.fillText(`${nodeLabel} · ${resistanceOhms}Ω`, x + w / 2, baseY - 8);
       ctx.restore();
     }
 
     drawConveyorBelt(belt, voltage, time, rheostat) {
       const ctx = this.ctx;
+      const isCyan = belt.nodeId === "B";
+      const nodeLabel = isCyan ? "NODE B" : "NODE A";
+      const nodeColor = (a = 1) =>
+        isCyan ? `rgba(77, 224, 214, ${a})` : voltageColor(voltage, a);
       const norm = Math.max(0, Math.min(1, voltage / 100));
       const resistanceOhms = Math.round(120 - norm * 108);
       const speedPx = Math.abs(belt.speed || (belt.maxSpeed || 230) * (0.12 + norm * 0.88));
@@ -884,21 +895,22 @@
       ctx.save();
       // Copper power conduit from rheostat station to conveyor belt
       if (rheostat) {
-        const startX = rheostat.x + rheostat.w;
+        const startX = isCyan ? rheostat.x : rheostat.x + rheostat.w;
         const startY = rheostat.y - 26;
-        const endX = x + 12;
+        const endX = isCyan ? x + w - 12 : x + 12;
         const endY = y + h / 2;
-        ctx.strokeStyle = "#8f5230";
+        const midX = isCyan ? startX - 18 : startX + 18;
+        ctx.strokeStyle = isCyan ? "#2c7370" : "#8f5230";
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(startX, startY);
-        ctx.lineTo(startX + 18, startY);
-        ctx.lineTo(startX + 18, endY);
+        ctx.lineTo(midX, startY);
+        ctx.lineTo(midX, endY);
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
         // Subtle glowing current pulse traveling along cable
-        ctx.strokeStyle = voltageColor(voltage, 0.55);
+        ctx.strokeStyle = nodeColor(0.65);
         ctx.lineWidth = 1.5;
         ctx.setLineDash([8, 12]);
         ctx.lineDashOffset = -time * (30 + norm * 90);

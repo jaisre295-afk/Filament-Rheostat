@@ -118,6 +118,13 @@
       return dir;
     }
 
+    getDialDeltaB() {
+      let dir = 0;
+      if (this.isDown("KeyZ")) dir -= 1;
+      if (this.isDown("KeyC")) dir += 1;
+      return dir;
+    }
+
     isOverdriveHeld() {
       return this.isDown("ShiftLeft") || this.isDown("ShiftRight");
     }

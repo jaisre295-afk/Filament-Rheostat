@@ -192,11 +192,20 @@
       if (!ch) return;
 
       for (const p of ch.platforms) r.drawPlatform(p);
-      if (ch.rheostat) {
-        r.drawRheostatStation(ch.rheostat, this.player.voltage, this.time);
+      const rheostatList = ch.rheostats && ch.rheostats.length > 0
+        ? ch.rheostats
+        : ch.rheostat
+        ? [ch.rheostat]
+        : [];
+      for (const station of rheostatList) {
+        const nodeV = station.id === "B" ? this.player.voltageB : this.player.voltage;
+        r.drawRheostatStation(station, nodeV, this.time);
       }
       for (const belt of ch.conveyors || []) {
-        r.drawConveyorBelt(belt, this.player.voltage, this.time, ch.rheostat);
+        const nodeId = belt.nodeId || "A";
+        const nodeV = nodeId === "B" ? this.player.voltageB : this.player.voltage;
+        const linkedStation = rheostatList.find((s) => (s.id || "A") === nodeId) || null;
+        r.drawConveyorBelt(belt, nodeV, this.time, linkedStation);
       }
       for (const b of ch.bridges) r.drawBridge(b, this.player.voltage, this.time);
       for (const c of ch.coils) r.drawCoil(c, this.player.voltage, this.time);

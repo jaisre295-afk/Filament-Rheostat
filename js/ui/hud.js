@@ -11,8 +11,8 @@
       this.chamberName = document.getElementById("hudChamberName");
       this.voltageText = document.getElementById("hudVoltage");
       this.rheostatFill = document.getElementById("hudRheostatFill");
-      this.resistanceText = document.getElementById("hudResistance");
-      this.beltSpeedText = document.getElementById("hudBeltSpeed");
+      this.resistanceAText = document.getElementById("hudResistanceA");
+      this.resistanceBText = document.getElementById("hudResistanceB");
       this.relaysText = document.getElementById("hudRelays");
       this.cellsText = document.getElementById("hudCells");
       this.timerText = document.getElementById("hudTimer");
@@ -31,8 +31,8 @@
       this.chamberName = document.getElementById("hudChamberName");
       this.voltageText = document.getElementById("hudVoltage");
       this.rheostatFill = document.getElementById("hudRheostatFill");
-      this.resistanceText = document.getElementById("hudResistance");
-      this.beltSpeedText = document.getElementById("hudBeltSpeed");
+      this.resistanceAText = document.getElementById("hudResistanceA");
+      this.resistanceBText = document.getElementById("hudResistanceB");
       this.relaysText = document.getElementById("hudRelays");
       this.cellsText = document.getElementById("hudCells");
       this.timerText = document.getElementById("hudTimer");
@@ -107,12 +107,18 @@
       this.voltageText.textContent = `${v}% · ${volts}V`;
       this.rheostatFill.style.width = `${v}%`;
 
-      const { resistanceOhms, speedFactor } = window.FilamentApp.physics.getRheostatMetrics(player.voltage);
-      const activeBelt = chamber.conveyors && chamber.conveyors[0];
-      const maxSpd = activeBelt ? activeBelt.maxSpeed || 230 : 230;
-      const speedMs = ((maxSpd * speedFactor) / 50).toFixed(1);
-      if (this.resistanceText) this.resistanceText.textContent = `${resistanceOhms} Ω`;
-      if (this.beltSpeedText) this.beltSpeedText.textContent = `${speedMs} m/s`;
+      const metricsA = window.FilamentApp.physics.getRheostatMetrics(player.voltage);
+      const metricsB = window.FilamentApp.physics.getRheostatMetrics(player.voltageB ?? 45);
+      const beltA = (chamber.conveyors || []).find((b) => (b.nodeId || "A") === "A");
+      const beltB = (chamber.conveyors || []).find((b) => b.nodeId === "B");
+      const speedA = (((beltA ? beltA.maxSpeed || 230 : 230) * metricsA.speedFactor) / 50).toFixed(1);
+      const speedB = (((beltB ? beltB.maxSpeed || 240 : 240) * metricsB.speedFactor) / 50).toFixed(1);
+      if (this.resistanceAText) {
+        this.resistanceAText.textContent = `${metricsA.resistanceOhms}Ω · ${speedA}m/s`;
+      }
+      if (this.resistanceBText) {
+        this.resistanceBText.textContent = `${metricsB.resistanceOhms}Ω · ${speedB}m/s`;
+      }
 
       const relaysDone = chamber.relays.filter((r) => r.activated).length;
       this.relaysText.textContent = `${relaysDone}/${chamber.relays.length}`;

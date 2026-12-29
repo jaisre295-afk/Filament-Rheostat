@@ -18,6 +18,8 @@
       coyoteTimer: 0,
       voltage: startVoltage ?? PLAYER.BASE_VOLTAGE,
       savedVoltage: startVoltage ?? PLAYER.BASE_VOLTAGE,
+      voltageB: 45,
+      savedVoltageB: 45,
       scaleX: 1,
       scaleY: 1,
       trail: [],
