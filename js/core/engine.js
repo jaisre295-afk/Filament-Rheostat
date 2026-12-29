@@ -14,11 +14,12 @@
           cleared: parsed.cleared || {},
           bestTimes: parsed.bestTimes || {},
           bestCells: parsed.bestCells || {},
+          bestStars: parsed.bestStars || {},
           selectedSkin: parsed.selectedSkin || "classic",
         };
       }
     } catch (_) {}
-    return { cleared: {}, bestTimes: {}, bestCells: {}, selectedSkin: "classic" };
+    return { cleared: {}, bestTimes: {}, bestCells: {}, bestStars: {}, selectedSkin: "classic" };
   }
 
   function persistSave(data) {
@@ -148,6 +149,7 @@
       );
       this.particles = [];
       this.chamberTime = 0;
+      this.chamberFaults = 0;
       this.exitTransition = 0;
       this.failureTimer = 0;
       this.failureReason = "";
@@ -163,6 +165,7 @@
       if (this.failureTimer > 0 || this.exitTransition > 0) return;
       this.failureTimer = 0.38;
       this.failureReason = reason || "HAZARD FAILURE";
+      this.chamberFaults = (this.chamberFaults || 0) + 1;
       audio.zap();
       hudUI.flashMessage(`${this.failureReason} — RESTORING AT CHECKPOINT`, 1.4);
       if (this.player) {
@@ -257,6 +260,22 @@
       this.exitTransition = 0;
       const id = this.currentChamber.id;
       const cellsCount = this.currentChamber.cells.filter((c) => c.collected).length;
+      const faults = this.chamberFaults || 0;
+
+      // Snapshot previously unlocked skins before saving new milestone
+      const skinApi = window.FilamentApp.skins;
+      const allSkins = window.FilamentApp.SKINS || [];
+      const beforeUnlocked = new Set(
+        skinApi ? allSkins.filter((s) => skinApi.isSkinUnlocked(s, this.saveData)).map((s) => s.id) : []
+      );
+
+      // Compute 1-3 star rating based on clear time & faults
+      let stars = 1;
+      if (faults === 0 && this.chamberTime <= 28) {
+        stars = 3;
+      } else if (faults <= 1 && this.chamberTime <= 55) {
+        stars = 2;
+      }
 
       this.saveData.cleared[id] = true;
       if (!this.saveData.bestTimes[id] || this.chamberTime < this.saveData.bestTimes[id]) {
@@ -265,13 +284,27 @@
       if (!this.saveData.bestCells[id] || cellsCount > this.saveData.bestCells[id]) {
         this.saveData.bestCells[id] = cellsCount;
       }
+      this.saveData.bestStars = this.saveData.bestStars || {};
+      if (!this.saveData.bestStars[id] || stars > this.saveData.bestStars[id]) {
+        this.saveData.bestStars[id] = stars;
+      }
       persistSave(this.saveData);
+
+      const newSkins = skinApi
+        ? allSkins.filter((s) => skinApi.isSkinUnlocked(s, this.saveData) && !beforeUnlocked.has(s.id))
+        : [];
 
       hudUI.showComplete(
         this.currentChamber,
         this.chamberTime,
         cellsCount,
-        this.saveData.bestTimes[id]
+        this.saveData.bestTimes[id],
+        {
+          stars,
+          bestStars: this.saveData.bestStars[id],
+          faults,
+          newSkins,
+        }
       );
     }
 

@@ -148,15 +148,32 @@
       this.pauseModal.classList.remove("is-active");
     }
 
-    showComplete(chamber, timeSec, cellsCollected, bestTime) {
+    showComplete(chamber, timeSec, cellsCollected, bestTime, meta = {}) {
       const fmt = window.FilamentApp.formatTime;
+      const stars = meta.stars || 1;
+      const faults = meta.faults || 0;
+      const newSkins = meta.newSkins || [];
       document.getElementById("completeTag").textContent = `${chamber.code} STABILIZED`;
       const total = window.FilamentApp.CHAMBERS.length;
       document.getElementById("completeTitle").textContent =
         chamber.id === total ? "LAB CALIBRATED" : "VALVE OPENED";
+      const starsEl = document.getElementById("completeStars");
+      if (starsEl) {
+        starsEl.textContent = "★".repeat(stars) + "☆".repeat(Math.max(0, 3 - stars));
+      }
       document.getElementById("completeTime").textContent = fmt(timeSec);
-      document.getElementById("completeCells").textContent = `${cellsCollected} / ${chamber.cells.length}`;
+      const faultsEl = document.getElementById("completeFaults");
+      if (faultsEl) faultsEl.textContent = String(faults);
+      const cellsEl = document.getElementById("completeCells");
+      if (cellsEl) cellsEl.textContent = `${cellsCollected} / ${chamber.cells.length}`;
       document.getElementById("completeBest").textContent = fmt(bestTime);
+      const unlockEl = document.getElementById("completeUnlockNotice");
+      if (unlockEl) {
+        unlockEl.textContent =
+          newSkins.length > 0
+            ? `NEW OUTFIT UNLOCKED: ${newSkins.map((s) => s.name).join(", ")}`
+            : `CELLS COLLECTED: ${cellsCollected} / ${chamber.cells.length}`;
+      }
       document.getElementById("btnNextChamber").textContent =
         chamber.id === total ? "REPLAY FROM CHAMBER 01" : `NEXT: CHAMBER ${String(chamber.id + 1).padStart(2, "0")}`;
       this.completeModal.classList.add("is-active");
