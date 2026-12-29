@@ -14,10 +14,11 @@
           cleared: parsed.cleared || {},
           bestTimes: parsed.bestTimes || {},
           bestCells: parsed.bestCells || {},
+          selectedSkin: parsed.selectedSkin || "classic",
         };
       }
     } catch (_) {}
-    return { cleared: {}, bestTimes: {}, bestCells: {} };
+    return { cleared: {}, bestTimes: {}, bestCells: {}, selectedSkin: "classic" };
   }
 
   function persistSave(data) {
@@ -379,7 +380,10 @@
       const exitUnlocked = ch.relays.every((rel) => rel.activated);
       r.drawExitValve(ch.exit, exitUnlocked, this.time);
 
-      r.drawPlayer(this.player, this.time);
+      const activeSkin = window.FilamentApp.skins
+        ? window.FilamentApp.skins.getSkinById(this.saveData.selectedSkin)
+        : null;
+      r.drawPlayer(this.player, this.time, activeSkin);
       r.drawParticles(this.particles);
 
       // Brief crimson flash overlay during failure sequence

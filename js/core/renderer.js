@@ -1228,13 +1228,22 @@
       ctx.restore();
     }
 
-    drawPlayer(player, time) {
+    drawPlayer(player, time, skin = null) {
       const ctx = this.ctx;
       const cx = player.x + player.w / 2;
       const v = player.voltage;
       const dir = player.facing || 1;
       const walk = player.walkPhase || 0;
       const moving = player.onGround && Math.abs(player.vx) > 12;
+      const coatColor = skin ? skin.coat : "#e8dfd0";
+      const coatStroke = skin ? skin.coatStroke : "#5c4a39";
+      const helmetColor = skin ? skin.helmet : "#f2eadc";
+      const helmetStroke = skin ? skin.helmetStroke : "#7a5e3b";
+      const beltColor = skin ? skin.belt : "#c79447";
+      const lapelColor = skin ? skin.lapel : "#b56439";
+      const legColor = skin ? skin.leg : "#3a322d";
+      const bootColor = skin ? skin.boot : "#b58540";
+      const antennaColor = skin ? skin.antenna : COLORS.CYAN_BRIGHT;
 
       // Delicate trailing spark ribbon
       if (player.trail.length > 1) {
@@ -1274,7 +1283,7 @@
       // Articulated legs & brass industrial boots
       const legSwing = !player.onGround ? 5.5 : moving ? Math.sin(walk) * 6 : 0;
       const drawLeg = (hipX, swing) => {
-        ctx.strokeStyle = "#3a322d";
+        ctx.strokeStyle = legColor;
         ctx.lineWidth = 5;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -1282,7 +1291,7 @@
         ctx.lineTo(hipX + swing, -4);
         ctx.stroke();
 
-        ctx.fillStyle = "#b58540";
+        ctx.fillStyle = bootColor;
         ctx.beginPath();
         ctx.roundRect(hipX + swing - 3.5, -5.5, 8.5, 5.5, 2);
         ctx.fill();
@@ -1306,9 +1315,9 @@
       ctx.fillRect(-11.5, -26, 3, 10);
       ctx.shadowBlur = 0;
 
-      // Futuristic ceramic-white lab coat torso with brass trim
-      ctx.fillStyle = "#e8dfd0";
-      ctx.strokeStyle = "#5c4a39";
+      // Futuristic lab coat torso with trim
+      ctx.fillStyle = coatColor;
+      ctx.strokeStyle = coatStroke;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(-7, -28);
@@ -1319,10 +1328,10 @@
       ctx.fill();
       ctx.stroke();
 
-      // Brass belt & front lapel accent
-      ctx.fillStyle = "#c79447";
+      // Belt & front lapel accent
+      ctx.fillStyle = beltColor;
       ctx.fillRect(-8, -16, 16, 3);
-      ctx.fillStyle = "#b56439";
+      ctx.fillStyle = lapelColor;
       ctx.fillRect(1, -27, 2.5, 11);
 
       // Articulated front arm
@@ -1339,8 +1348,8 @@
       ctx.fill();
 
       // Futuristic helmet / head dome
-      ctx.fillStyle = "#f2eadc";
-      ctx.strokeStyle = "#7a5e3b";
+      ctx.fillStyle = helmetColor;
+      ctx.strokeStyle = helmetStroke;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(0, -34, 8.8, 0, Math.PI * 2);
@@ -1368,7 +1377,7 @@
       ctx.moveTo(-3, -42);
       ctx.lineTo(-5, -47);
       ctx.stroke();
-      ctx.fillStyle = COLORS.CYAN_BRIGHT;
+      ctx.fillStyle = antennaColor;
       ctx.beginPath();
       ctx.arc(-5, -47, 1.7, 0, Math.PI * 2);
       ctx.fill();
