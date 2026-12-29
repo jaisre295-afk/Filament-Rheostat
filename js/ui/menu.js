@@ -110,13 +110,14 @@
     refreshSummary() {
       const save = this.engine.saveData;
       const clearedCount = Object.keys(save.cleared).length;
+      const total = window.FilamentApp.CHAMBERS.length;
       if (this.progressPill) {
-        this.progressPill.textContent = `${clearedCount} / 10`;
+        this.progressPill.textContent = `${clearedCount} / ${total}`;
       }
       const next = this.getSuggestedChamber();
       if (this.playSub) {
         this.playSub.textContent =
-          clearedCount === 10
+          clearedCount === total
             ? "REPLAY CHAMBER 01"
             : `ENTER CHAMBER ${String(next).padStart(2, "0")}`;
       }

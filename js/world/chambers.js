@@ -457,6 +457,174 @@
     },
   ];
 
+  // Deterministic seeded PRNG for 90 unique procedural chambers (11..100)
+  function createRng(seed) {
+    let t = seed >>> 0;
+    return function () {
+      t += 0x6d2b79f5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const SECTOR_PREFIXES = [
+    "Cathode", "Tungsten", "Pentode", "Triode", "Busbar",
+    "Anode", "Filament", "Capacitor", "Vacuum", "Thermal",
+  ];
+  const SECTOR_SUFFIXES = [
+    "Bridge", "Gallery", "Conduit", "Manifold", "Vault",
+    "Span", "Arcway", "Chamber", "Relay", "Core",
+  ];
+
+  // Expand CHAMBERS array from 10 hand-crafted chambers to 100 total chambers
+  for (let id = 11; id <= 100; id++) {
+    const rng = createRng(id * 2654435761);
+    const tier = Math.min(5, 1 + Math.floor((id - 1) / 20)); // 1..5 difficulty ramp
+    const prefix = SECTOR_PREFIXES[(id - 1) % SECTOR_PREFIXES.length];
+    const suffix = SECTOR_SUFFIXES[Math.floor((id - 1) / 10) % SECTOR_SUFFIXES.length];
+    const name = `${prefix} ${suffix} ${String(id).padStart(2, "0")}`;
+
+    const platforms = [...ROOM_SHELL];
+    const conveyors = [];
+    const movers = [];
+    const bridges = [];
+    const coils = [];
+    const coolGates = [];
+    const hazards = [];
+    const lasers = [];
+    const anodes = [];
+    const relays = [];
+    const cells = [];
+
+    // Guaranteed reachable start platform
+    const startY = 580 + Math.round((rng() - 0.5) * 40);
+    platforms.push({ x: 24, y: startY, w: 210, h: 720 - startY });
+    const spawn = { x: 88, y: startY - 50 };
+
+    const rheostats = [
+      { id: "A", label: "NODE A", color: "amber", x: 105, y: startY, w: 104, h: 58 },
+    ];
+    if (id % 2 === 0 || tier >= 3) {
+      rheostats.push({ id: "B", label: "NODE B", color: "cyan", x: 1010, y: 420, w: 104, h: 58 });
+    }
+
+    // Chain segments left -> right with safe jump gaps & heights
+    let curX = 234;
+    let curY = startY;
+    const segments = 3 + Math.min(2, Math.floor((id - 1) / 30));
+
+    for (let s = 0; s < segments; s++) {
+      const gap = 58 + Math.round(rng() * (34 + tier * 6)); // strictly <= 122px
+      const deltaY = Math.round((rng() - 0.52) * (60 + tier * 10)); // strictly reachable
+      curX += gap;
+      curY = Math.max(250, Math.min(600, curY + deltaY));
+      const segW = Math.max(110, Math.min(210, Math.round((980 - curX) / (segments - s) - 40)));
+
+      const useConveyor = s % 2 === 0 || rng() < 0.45;
+      if (useConveyor) {
+        const nodeId = rheostats.length > 1 && s % 2 === 1 ? "B" : "A";
+        conveyors.push({
+          nodeId,
+          x: curX,
+          y: curY,
+          w: segW,
+          h: 28,
+          direction: rng() < 0.25 && s > 0 ? -1 : 1,
+          maxSpeed: 190 + tier * 18,
+          zones: [
+            { x0: 0, x1: 0.5, mult: 0.7, label: "0.7×" },
+            { x0: 0.5, x1: 1.0, mult: 1.4, label: "1.4×" },
+          ],
+        });
+      } else {
+        platforms.push({ x: curX, y: curY, w: segW, h: 26 });
+      }
+
+      // Place capacitor cell above each segment
+      if (cells.length < 3) {
+        cells.push({ x: Math.round(curX + segW / 2), y: curY - 46 });
+      }
+
+      // Place optional tri-phase laser or glowing glass anode hazard
+      if (s === 1 && rng() < 0.65) {
+        lasers.push({
+          x: Math.round(curX + segW / 2 - 9),
+          y: Math.max(24, curY - 220),
+          w: 18,
+          h: Math.min(220, curY - 24),
+          openTime: Math.max(1.5, 2.6 - tier * 0.16),
+          warnTime: 1.0,
+          lockTime: 1.2 + tier * 0.12,
+          offset: rng() * 2,
+        });
+      } else if (s === 0 && tier >= 2 && rng() < 0.55) {
+        anodes.push({
+          x: Math.round(curX + segW * 0.65 - 24),
+          y: curY - 82,
+          w: 48,
+          h: 82,
+          safeTime: Math.max(1.4, 2.2 - tier * 0.12),
+          warnTime: 1.2,
+          overheatTime: 1.3 + tier * 0.1,
+          coolTime: 1.5,
+          offset: rng() * 2.5,
+        });
+      }
+
+      curX += segW;
+    }
+
+    // Optional mover (lift or shuttle) linking toward the exit
+    if (tier >= 2 && rng() < 0.5) {
+      movers.push({
+        kind: rng() < 0.5 ? "lift" : "shuttle",
+        nodeId: rheostats.length > 1 ? "B" : "A",
+        x: Math.min(920, curX + 20),
+        y: Math.max(260, Math.min(500, curY - 20)),
+        w: 82,
+        h: 18,
+        minY: Math.max(220, curY - 90),
+        maxY: Math.min(560, curY + 40),
+        minX: Math.max(400, curX - 30),
+        maxX: Math.min(960, curX + 90),
+        baseSpeed: 90 + tier * 10,
+        phase: rng() * 2,
+      });
+    }
+
+    // Guaranteed reachable exit platform
+    const exitY = Math.max(280, Math.min(540, curY - 20));
+    platforms.push({ x: 990, y: exitY, w: 266, h: 720 - exitY });
+    if (rheostats[1]) {
+      rheostats[1].y = exitY;
+    }
+
+    CHAMBERS.push({
+      id,
+      code: `CHAMBER ${String(id).padStart(2, "0")}`,
+      name,
+      tag: `Sector ${Math.ceil(id / 10)} · Tier ${tier}`,
+      difficulty: tier,
+      startVoltage: 50 + (id % 4) * 10,
+      hint: `Traverse ${name}: tune Node A/B rheostats, watch laser/anode cycles, and reach EXIT OPEN.`,
+      spawn,
+      exit: { x: 1150, y: exitY },
+      rheostats,
+      platforms,
+      conveyors,
+      movers,
+      bridges,
+      coils,
+      coolGates,
+      hazards,
+      lasers,
+      anodes,
+      relays,
+      cells,
+    });
+  }
+
   const CHAMBER_THEMES = {
     1: { bgTop: "#090b10", bgMid: "#12100f", bgBot: "#1b1410", halo: "240,141,46", accent: "#f0a03a", grid: "217,169,94", deco: "triode" },
     2: { bgTop: "#0b0a0e", bgMid: "#161111", bgBot: "#24160e", halo: "255,158,64", accent: "#ffbe5c", grid: "235,175,105", deco: "filament" },
@@ -485,10 +653,14 @@
 
   function cloneChamber(id) {
     const template = CHAMBERS.find((c) => c.id === id) || CHAMBERS[0];
+    const themeKey = ((template.id - 1) % 10) + 1;
+    const defaultBrief =
+      CHAMBER_BRIEFINGS[template.id] ||
+      `MISSION ${String(template.id).padStart(2, "0")}: Navigate ${template.name}. Tune Node A/B rheostats, cross speed zones, time laser & anode hazards, and reach EXIT OPEN.`;
     return {
       ...template,
-      briefing: CHAMBER_BRIEFINGS[template.id] || template.hint || "",
-      theme: CHAMBER_THEMES[template.id] || CHAMBER_THEMES[1],
+      briefing: defaultBrief,
+      theme: CHAMBER_THEMES[themeKey] || CHAMBER_THEMES[1],
       rheostat: template.rheostat ? { ...template.rheostat } : null,
       rheostats: (template.rheostats || []).map((r) => ({ ...r })),
       platforms: template.platforms.map((p) => ({ ...p })),

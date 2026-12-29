@@ -344,9 +344,11 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 1cqw;
+  grid-auto-rows: minmax(78px, auto);
+  gap: 0.9cqw;
   min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.4cqw;
 }
 
 .chamber-card {

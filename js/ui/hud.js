@@ -69,7 +69,8 @@
 
       document.getElementById("btnNextChamber").addEventListener("click", () => {
         audio.click();
-        const nextId = engine.currentChamber.id < 10 ? engine.currentChamber.id + 1 : 1;
+        const total = window.FilamentApp.CHAMBERS.length;
+        const nextId = engine.currentChamber.id < total ? engine.currentChamber.id + 1 : 1;
         engine.startChamber(nextId);
       });
       document.getElementById("btnReplayChamber").addEventListener("click", () => {
@@ -150,13 +151,14 @@
     showComplete(chamber, timeSec, cellsCollected, bestTime) {
       const fmt = window.FilamentApp.formatTime;
       document.getElementById("completeTag").textContent = `${chamber.code} STABILIZED`;
+      const total = window.FilamentApp.CHAMBERS.length;
       document.getElementById("completeTitle").textContent =
-        chamber.id === 10 ? "LAB CALIBRATED" : "VALVE OPENED";
+        chamber.id === total ? "LAB CALIBRATED" : "VALVE OPENED";
       document.getElementById("completeTime").textContent = fmt(timeSec);
       document.getElementById("completeCells").textContent = `${cellsCollected} / ${chamber.cells.length}`;
       document.getElementById("completeBest").textContent = fmt(bestTime);
       document.getElementById("btnNextChamber").textContent =
-        chamber.id === 10 ? "REPLAY FROM CHAMBER 01" : `NEXT: CHAMBER ${String(chamber.id + 1).padStart(2, "0")}`;
+        chamber.id === total ? "REPLAY FROM CHAMBER 01" : `NEXT: CHAMBER ${String(chamber.id + 1).padStart(2, "0")}`;
       this.completeModal.classList.add("is-active");
     }
 
