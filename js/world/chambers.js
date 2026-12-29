@@ -15,6 +15,7 @@
    * - coils: [{ x, y, w, h, basePower }]
    * - coolGates: [{ x, y, w, h, maxVoltage }]
    * - hazards: [{ x, y, w, h, period, offset, duty, alwaysOn }]
+   * - lasers: [{ x, y, w, h, openTime, warnTime, lockTime, offset }]
    * - relays: [{ x, y, minVoltage }]
    * - cells: [{ x, y }]
    */
@@ -45,6 +46,9 @@
       ],
       conveyors: [
         { x: 396, y: 562, w: 290, h: 30, direction: 1, maxSpeed: 230 },
+      ],
+      lasers: [
+        { x: 960, y: 24, w: 18, h: 396, openTime: 2.4, warnTime: 1.1, lockTime: 1.6, offset: 0 },
       ],
       bridges: [],
       coils: [],
@@ -405,6 +409,7 @@
       coils: template.coils.map((c) => ({ ...c, bounceAnim: 0 })),
       coolGates: template.coolGates.map((g) => ({ ...g })),
       hazards: template.hazards.map((h) => ({ ...h })),
+      lasers: (template.lasers || []).map((l) => ({ ...l })),
       relays: template.relays.map((r) => ({ ...r, activated: false })),
       cells: template.cells.map((c) => ({ ...c, collected: false })),
     };

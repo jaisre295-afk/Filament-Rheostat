@@ -442,6 +442,107 @@
       ctx.restore();
     }
 
+    drawLaserBarrier(laser, time) {
+      const ctx = this.ctx;
+      const state = window.FilamentApp.physics.getLaserState(laser, time);
+      const [r, g, b] = state.rgb;
+      const color = (a = 1) => `rgba(${r}, ${g}, ${b}, ${a})`;
+      const cx = laser.x + laser.w / 2;
+      const topY = laser.y;
+      const botY = laser.y + laser.h;
+
+      ctx.save();
+
+      // Subtle vertical laser beam
+      if (state.phase === "locked") {
+        // Intense solid red beam
+        ctx.shadowColor = color(0.95);
+        ctx.shadowBlur = 22;
+        ctx.fillStyle = color(0.32);
+        ctx.fillRect(laser.x + 1, topY + 12, laser.w - 2, laser.h - 24);
+        ctx.fillStyle = color(0.92);
+        ctx.fillRect(cx - 3.5, topY + 12, 7, laser.h - 24);
+        ctx.fillStyle = "rgba(255, 240, 236, 0.9)";
+        ctx.fillRect(cx - 1.2, topY + 12, 2.4, laser.h - 24);
+      } else if (state.phase === "warning") {
+        // Pulsing amber warning beam
+        const pulse = 0.45 + 0.55 * Math.abs(Math.sin(time * 14));
+        ctx.shadowColor = color(0.7);
+        ctx.shadowBlur = 14;
+        ctx.setLineDash([12, 10]);
+        ctx.lineDashOffset = -time * 95;
+        ctx.strokeStyle = color(0.55 + pulse * 0.4);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY + 12);
+        ctx.lineTo(cx, botY - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // Soft cyan open guide field
+        ctx.strokeStyle = color(0.26);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 12]);
+        ctx.lineDashOffset = -time * 30;
+        ctx.beginPath();
+        ctx.moveTo(cx, topY + 12);
+        ctx.lineTo(cx, botY - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.shadowBlur = 0;
+
+      // Top & bottom brass emitter housings
+      const drawCap = (cy) => {
+        ctx.fillStyle = "#261e18";
+        ctx.strokeStyle = color(0.85);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - 16, cy, 32, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = color(1);
+        ctx.beginPath();
+        ctx.arc(cx, cy + 7, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCap(topY);
+      drawCap(botY - 14);
+
+      // Diegetic timing indicator plate mounted near the lower emitter
+      const plateW = 58;
+      const plateH = 26;
+      const px = cx - plateW / 2;
+      const py = botY - 46;
+
+      ctx.fillStyle = "rgba(12, 10, 9, 0.88)";
+      ctx.strokeStyle = color(0.7);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, plateW, plateH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color(1);
+      ctx.font = 'bold 9px "Cascadia Code", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillText(`${state.label} ${state.remaining.toFixed(1)}s`, cx, py + 11);
+
+      // Countdown timing bar
+      const barX = px + 6;
+      const barY = py + 16;
+      const barW = plateW - 12;
+      const barH = 4;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = color(0.95);
+      ctx.fillRect(barX, barY, barW * (1 - state.progress), barH);
+
+      ctx.restore();
+    }
+
     drawRelay(r, time) {
       const ctx = this.ctx;
       ctx.save();

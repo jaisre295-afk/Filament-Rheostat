@@ -16,6 +16,71 @@
     return { norm, resistanceOhms, speedFactor };
   }
 
+  function lerpChannel(a, b, t) {
+    return Math.round(a + (b - a) * Math.max(0, Math.min(1, t)));
+  }
+
+  function getLaserState(laser, time) {
+    const openTime = laser.openTime || 2.4;
+    const warnTime = laser.warnTime || 1.1;
+    const lockTime = laser.lockTime || 1.6;
+    const total = openTime + warnTime + lockTime;
+    const cycle = ((time + (laser.offset || 0)) % total + total) % total;
+
+    const CYAN = [77, 224, 214];
+    const AMBER = [240, 160, 46];
+    const RED = [235, 68, 58];
+    const blend = 0.25; // smooth transition window in seconds
+
+    let phase = "open";
+    let label = "OPEN";
+    let remaining = openTime - cycle;
+    let progress = cycle / openTime;
+    let rgb = CYAN;
+
+    if (cycle < openTime) {
+      phase = "open";
+      label = "OPEN";
+      remaining = openTime - cycle;
+      progress = cycle / openTime;
+      if (remaining < blend) {
+        const t = 1 - remaining / blend;
+        rgb = [lerpChannel(CYAN[0], AMBER[0], t), lerpChannel(CYAN[1], AMBER[1], t), lerpChannel(CYAN[2], AMBER[2], t)];
+      }
+    } else if (cycle < openTime + warnTime) {
+      const local = cycle - openTime;
+      phase = "warning";
+      label = "WARN";
+      remaining = warnTime - local;
+      progress = local / warnTime;
+      rgb = AMBER;
+      if (remaining < blend) {
+        const t = 1 - remaining / blend;
+        rgb = [lerpChannel(AMBER[0], RED[0], t), lerpChannel(AMBER[1], RED[1], t), lerpChannel(AMBER[2], RED[2], t)];
+      }
+    } else {
+      const local = cycle - openTime - warnTime;
+      phase = "locked";
+      label = "LOCK";
+      remaining = lockTime - local;
+      progress = local / lockTime;
+      rgb = RED;
+      if (remaining < blend) {
+        const t = 1 - remaining / blend;
+        rgb = [lerpChannel(RED[0], CYAN[0], t), lerpChannel(RED[1], CYAN[1], t), lerpChannel(RED[2], CYAN[2], t)];
+      }
+    }
+
+    return {
+      phase,
+      label,
+      remaining,
+      progress: Math.max(0, Math.min(1, progress)),
+      rgb,
+      locked: phase === "locked",
+    };
+  }
+
   function stepPlayer(player, chamber, input, dt, time, callbacks) {
     const { audio, entities } = window.FilamentApp;
 
@@ -209,6 +274,23 @@
       }
     }
 
+    // Tri-Phase Laser Barriers (cyan open, amber warning, red locked)
+    for (const laser of chamber.lasers || []) {
+      const state = getLaserState(laser, time);
+      if (state.locked) {
+        const beamBox = {
+          x: laser.x + 3,
+          y: laser.y + 10,
+          w: Math.max(4, laser.w - 6),
+          h: Math.max(8, laser.h - 20),
+        };
+        if (aabbOverlap(player, beamBox)) {
+          callbacks.onReset("LASER BARRIER LOCKED");
+          return;
+        }
+      }
+    }
+
     // Relay Nodes
     for (const r of chamber.relays) {
       if (!r.activated && player.voltage >= r.minVoltage) {
@@ -254,5 +336,6 @@
   window.FilamentApp.physics = {
     stepPlayer,
     getRheostatMetrics,
+    getLaserState,
   };
 })();
